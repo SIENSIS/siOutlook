@@ -428,6 +428,46 @@
         menu.after(badge, voice); // dins de .of-isw-wrap
         rcmail.addEventListener('set-unread-count', refresh);
         refresh();
+
+        // identity_switch només fa la comprovació immediata dels altres comptes el primer cop
+        // (desa una marca "init"); després espera l'interval de refresc i, mentrestant, mostra
+        // els valors desats. En obrir el correu es demana al mateix plugin que els comprovi ara,
+        // esglaonadament i com a màxim un cop per minut (es recorda a sessionStorage).
+        check_other_accounts(dropdown, active_index);
+    }
+
+    function check_other_accounts(dropdown, active_index) {
+        var KEY = 'outlook_fluent.isw_checked',
+            now = Date.now(),
+            last = 0;
+
+        if (typeof window.identity_switch_check_newmail !== 'function') {
+            return;
+        }
+
+        try {
+            last = parseInt(window.sessionStorage.getItem(KEY), 10) || 0;
+        } catch (e) { /* ignore */ }
+
+        if (now - last < 60000) {
+            return;
+        }
+
+        try {
+            window.sessionStorage.setItem(KEY, String(now));
+        } catch (e) { /* ignore */ }
+
+        var active = active_index(),
+            delay = 300;
+
+        dropdown.find('li').each(function (i) {
+            var m = /identity_switch_run\(\s*(\d+)\s*\)/.exec($(this).attr('onclick') || '');
+
+            if (m && i !== active) {
+                setTimeout(window.identity_switch_check_newmail, delay, m[1]);
+                delay += 1200; // una connexió IMAP cada vegada
+            }
+        });
     }
 
     function register_move(node, target) {
