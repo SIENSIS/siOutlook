@@ -1,0 +1,89 @@
+/*
+ * outlook_fluent — disposicions (body[data-of-layout])
+ *
+ *   three  — 3 columnes clàssiques: Carpetes | Llista | Lectura (la de l'Elastic)
+ *   bottom — Lectura inferior: Carpetes | (Llista a dalt / Lectura a baix)
+ *   focus  — Vista enfocada: com "three" però amb botó hamburguesa a la capçalera
+ *            per col·lapsar el panell de carpetes (body.of-sidebar-collapsed)
+ *
+ * Només s'apliquen a la vista de correu en pantalles grans/mitjanes; en pantalles
+ * petites i mòbils l'Elastic ja mostra un sol panell cada vegada.
+ */
+
+/* --- Lectura inferior ---------------------------------------------------------- */
+html.layout-large body.task-mail.action-none[data-of-layout="bottom"] #layout,
+html.layout-normal body.task-mail.action-none[data-of-layout="bottom"] #layout {
+	display: grid;
+	grid-template-columns: auto auto minmax(0, 1fr);
+	grid-template-rows: minmax(180px, 42%) minmax(0, 1fr);
+	column-gap: var(--of-gap);
+	row-gap: var(--of-gap);
+}
+
+html.layout-large body.task-mail.action-none[data-of-layout="bottom"] #layout > #layout-menu,
+html.layout-normal body.task-mail.action-none[data-of-layout="bottom"] #layout > #layout-menu {
+	grid-column: 1;
+	grid-row: 1 / span 2;
+}
+
+html.layout-large body.task-mail.action-none[data-of-layout="bottom"] #layout > #layout-sidebar,
+html.layout-normal body.task-mail.action-none[data-of-layout="bottom"] #layout > #layout-sidebar {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	width: 260px;
+	max-width: none;
+}
+
+html.layout-large body.task-mail.action-none[data-of-layout="bottom"] #layout > #layout-list,
+html.layout-normal body.task-mail.action-none[data-of-layout="bottom"] #layout > #layout-list {
+	grid-column: 3;
+	grid-row: 1;
+	width: auto !important;
+	max-width: none;
+	min-width: 0;
+	flex: none;
+}
+
+html.layout-large body.task-mail.action-none[data-of-layout="bottom"] #layout > #layout-content,
+html.layout-normal body.task-mail.action-none[data-of-layout="bottom"] #layout > #layout-content {
+	grid-column: 3;
+	grid-row: 2;
+	width: auto;
+	min-height: 0;
+}
+
+/* La llista ocupa tota l'amplada: no cal el redimensionador de columna */
+html.layout-large body.task-mail.action-none[data-of-layout="bottom"] #layout-list > .column-resizer,
+html.layout-normal body.task-mail.action-none[data-of-layout="bottom"] #layout-list > .column-resizer {
+	display: none;
+}
+
+/* Amb la llista ampla, la densitat còmoda col·loca el fragment al costat de l'assumpte */
+html.layout-large body.task-mail.action-none[data-of-layout="bottom"]:not([data-of-density="compact"]) #messagelist td.subject,
+html.layout-normal body.task-mail.action-none[data-of-layout="bottom"]:not([data-of-density="compact"]) #messagelist td.subject {
+	grid-template-columns: 32px minmax(160px, 24%) minmax(0, 1fr) auto;
+	grid-template-areas:
+		"av from subj date"
+		"av . prev prev";
+	padding-top: 8px;
+	padding-bottom: 8px;
+}
+
+/* --- Vista enfocada: botó hamburguesa i panell de carpetes plegable ------------- */
+body[data-of-layout="focus"] #of-topbar .of-hamburger {
+	display: inline-flex;
+}
+
+html.layout-large body.of-sidebar-collapsed #layout > #layout-sidebar {
+	display: none !important;
+}
+
+/* La resta de disposicions sempre mostren el panell de carpetes */
+body:not([data-of-layout="focus"]).of-sidebar-collapsed #layout > #layout-sidebar {
+	display: flex;
+}
+
+/* Amb les carpetes plegades, la llista pot créixer una mica més */
+html.layout-large body.of-sidebar-collapsed #layout > #layout-list {
+	max-width: 36%;
+}

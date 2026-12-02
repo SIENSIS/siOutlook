@@ -1,0 +1,332 @@
+/*
+ * outlook_fluent — Ribbon / Command Bar
+ *
+ * A la vista de correu (task-mail, action-none) en pantalles grans i mitjanes, la barra
+ * d'accions del missatge (#layout-content > .header, que conté #layout-content > .header > .toolbar de l'Elastic)
+ * es converteix en una barra flotant arrodonida que ocupa tota l'amplada sobre carpetes,
+ * llista i lectura. No es mou cap node: la barra es posiciona en absolut respecte a #layout,
+ * de manera que l'Elastic i els plugins (archive, markasjunk...) hi continuen afegint botons.
+ * El JS hi afegeix al principi el botó primari "Correu nou" (rcmail.command('compose')).
+ */
+
+html.layout-large { --of-rail-w: 78px; }
+html.layout-normal { --of-rail-w: 42px; }
+
+/* --- Barra flotant ------------------------------------------------------------- */
+html.layout-large body.of-ribbon #layout,
+html.layout-normal body.of-ribbon #layout {
+	position: relative;
+	padding-top: calc(var(--of-ribbon-h) + var(--of-gap));
+}
+
+html.layout-large body.of-ribbon #layout > #layout-content > .header,
+html.layout-normal body.of-ribbon #layout > #layout-content > .header {
+	position: absolute;
+	top: 0;
+	left: calc(var(--of-rail-w) + var(--of-gap));
+	right: var(--of-gap);
+	height: var(--of-ribbon-h);
+	min-height: var(--of-ribbon-h);
+	line-height: var(--of-ribbon-h);
+	padding: 0 6px;
+	justify-content: flex-start;
+	align-items: center;
+	gap: 2px;
+	background: var(--of-surface);
+	border: 0;
+	border-radius: var(--of-radius-m);
+	box-shadow: var(--of-shadow-4);
+	z-index: 5;
+	overflow: hidden;
+}
+
+/* Botó primari "Correu nou" */
+:root body #layout-content > .header a.of-newmail {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	flex: 0 0 auto;
+	height: 32px;
+	padding: 0 14px 0 12px;
+	margin-right: 6px;
+	border-radius: var(--of-radius-s);
+	background: var(--of-accent);
+	color: var(--of-on-accent);
+	font-size: var(--of-font-size-300);
+	font-weight: var(--of-weight-semibold);
+	line-height: 32px;
+	text-decoration: none;
+	box-shadow: var(--of-shadow-2);
+	white-space: nowrap;
+}
+
+:root body #layout-content > .header a.of-newmail:before {
+	content: "\f044";
+	font-family: 'Icons';
+	font-weight: 900;
+	font-size: 1rem;
+	line-height: 1;
+}
+
+:root body #layout-content > .header a.of-newmail:hover {
+	background: var(--of-accent-strong);
+	color: var(--of-on-accent);
+}
+
+:root body #layout-content > .header a.of-newmail:active {
+	background: var(--of-accent-pressed);
+}
+
+/* Separador vertical després del botó primari */
+:root body #layout-content > .header a.of-newmail + .of-sep,
+:root body.of-ribbon #layout-content > .header > .toolbar > li.spacer {
+	display: inline-block;
+	width: 1px;
+	height: 20px;
+	margin: 0 6px;
+	background: var(--of-divider);
+	vertical-align: middle;
+}
+
+/* --- Botons del ribbon: icona + etiqueta en línia (Fluent "simplified ribbon") --- */
+html.layout-large body.of-ribbon #layout-content > .header > .toolbar,
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: nowrap;
+	gap: 2px;
+	height: var(--of-ribbon-h);
+	overflow: hidden;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+body.of-ribbon #layout-content > .header > .toolbar > li {
+	display: inline-flex;
+	align-items: center;
+	height: 32px;
+}
+
+body.of-ribbon #layout-content > .header > .toolbar > li[style*="none"],
+body.of-ribbon #layout-content > .header > .toolbar a.hidden {
+	display: none !important;
+}
+
+html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown),
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown),
+html.layout-large body.of-ribbon #layout-content > .header > .toolbar .dropbutton,
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar .dropbutton {
+	display: inline-flex;
+	align-items: center;
+	float: none;
+	height: 32px;
+}
+
+html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown),
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown) {
+	gap: 6px;
+	min-width: 0;
+	max-width: none;
+	padding: 0 8px;
+	border-radius: var(--of-radius-s);
+	color: var(--of-text);
+	line-height: 32px;
+	font-size: var(--of-font-size-300);
+}
+
+html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown):before,
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown):before {
+	height: auto !important;
+	line-height: 1;
+	font-size: 1rem;
+	color: var(--of-accent-text);
+}
+
+html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown) span.inner,
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown) span.inner {
+	display: inline;
+	font-size: var(--of-font-size-300);
+}
+
+html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown):not(.disabled):hover,
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown):not(.disabled):hover,
+html.layout-large body.of-ribbon #layout-content > .header > .toolbar .dropbutton:not(.disabled):hover,
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar .dropbutton:not(.disabled):hover {
+	background-color: var(--of-surface-hover);
+	border-radius: var(--of-radius-s);
+}
+
+html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown).disabled:before,
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown).disabled:before {
+	color: var(--of-text-disabled);
+}
+
+body.of-ribbon #layout-content > .header > .toolbar .dropbutton a.dropdown {
+	height: 32px;
+	padding: 0 4px;
+	color: var(--of-text-3);
+}
+
+body.of-ribbon #layout-content > .header > .toolbar .dropbutton a.dropdown:before {
+	line-height: 32px !important;
+	font-size: .7rem;
+}
+
+body.of-ribbon #layout-content > .header > .toolbar .dropbutton a.button {
+	padding-right: 2px !important;
+}
+
+/* En pantalla mitjana només icones per no desbordar */
+html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown) span.inner {
+	display: none;
+}
+
+/* El rail ja no necessita el botó de redactar a la vista de correu (és al ribbon) */
+html.layout-large body.of-ribbon #taskmenu .action-buttons,
+html.layout-normal body.of-ribbon #taskmenu .action-buttons {
+	display: none;
+}
+
+/* --- Barres de les altres targetes: command bar neta ------------------------- */
+:root body #layout > div > .header {
+	border-bottom: 1px solid var(--of-divider);
+}
+
+html.layout-large body #layout > div > .header .toolbar a,
+html.layout-normal body #layout > div > .header .toolbar a {
+	border-radius: var(--of-radius-s);
+}
+
+html.layout-large body #layout > div > .header .toolbar a:not(.disabled):hover,
+html.layout-normal body #layout > div > .header .toolbar a:not(.disabled):hover {
+	background-color: var(--of-surface-hover);
+}
+
+/* --- Capçalera de la llista: nom de la carpeta + accions d'icona ---------------- */
+html.layout-large body.task-mail.action-none #layout-list > .header,
+html.layout-normal body.task-mail.action-none #layout-list > .header {
+	height: var(--of-ribbon-h);
+	min-height: var(--of-ribbon-h);
+	line-height: var(--of-ribbon-h);
+	padding: 0 4px 0 16px;
+	justify-content: flex-start;
+	align-items: center;
+}
+
+html.layout-large body.task-mail.action-none #layout-list > .header > .header-title,
+html.layout-normal body.task-mail.action-none #layout-list > .header > .header-title {
+	display: block !important;
+	flex: 1 1 auto;
+	margin: 0 !important; /* ui.js hi posa marges en línia per centrar-lo */
+	padding: 0 !important;
+	text-align: left;
+	font-size: var(--of-font-size-400);
+	font-weight: var(--of-weight-semibold);
+	color: var(--of-text);
+}
+
+html.layout-large body.task-mail.action-none #layout-list > .header .toolbar,
+html.layout-normal body.task-mail.action-none #layout-list > .header .toolbar {
+	display: flex;
+	align-items: center;
+	flex: 0 0 auto;
+	height: 32px;
+}
+
+html.layout-large body.task-mail.action-none #layout-list > .header .toolbar > li,
+html.layout-normal body.task-mail.action-none #layout-list > .header .toolbar > li {
+	display: inline-flex;
+	height: 32px;
+}
+
+html.layout-large body.task-mail.action-none #layout-list > .header .toolbar a,
+html.layout-normal body.task-mail.action-none #layout-list > .header .toolbar a,
+html.layout-large body.task-mail.action-none #layout-list > .header > a.button.refresh,
+html.layout-normal body.task-mail.action-none #layout-list > .header > a.button.refresh {
+	width: 32px;
+	min-width: 32px;
+	height: 32px;
+	padding: 0;
+	line-height: 32px;
+	border-radius: var(--of-radius-s);
+	color: var(--of-text-2);
+}
+
+html.layout-large body.task-mail.action-none #layout-list > .header .toolbar a:before,
+html.layout-normal body.task-mail.action-none #layout-list > .header .toolbar a:before,
+html.layout-large body.task-mail.action-none #layout-list > .header > a.button.refresh:before,
+html.layout-normal body.task-mail.action-none #layout-list > .header > a.button.refresh:before {
+	height: 32px !important;
+	line-height: 32px;
+	font-size: .95rem;
+	margin: 0 !important;
+	width: 32px !important;
+}
+
+html.layout-large body.task-mail.action-none #layout-list > .header .toolbar a span.inner,
+html.layout-normal body.task-mail.action-none #layout-list > .header .toolbar a span.inner,
+html.layout-large body.task-mail.action-none #layout-list > .header > a.button.refresh span.inner,
+html.layout-normal body.task-mail.action-none #layout-list > .header > a.button.refresh span.inner {
+	display: none;
+}
+
+html.layout-large body.task-mail.action-none #layout-list > .header > a.button.refresh:hover,
+html.layout-normal body.task-mail.action-none #layout-list > .header > a.button.refresh:hover {
+	background: var(--of-surface-hover);
+}
+
+/* Capçalera del panell de carpetes: més baixa, alineada amb la de la llista */
+html.layout-large body.of-ribbon #layout-sidebar > .header,
+html.layout-normal body.of-ribbon #layout-sidebar > .header {
+	height: var(--of-ribbon-h);
+	min-height: var(--of-ribbon-h);
+	line-height: var(--of-ribbon-h);
+	justify-content: flex-start;
+	align-items: center;
+	padding: 0 4px 0 16px;
+}
+
+html.layout-large body.of-ribbon #layout-sidebar > .header .of-sidebar-title,
+html.layout-normal body.of-ribbon #layout-sidebar > .header .of-sidebar-title {
+	flex: 1 1 auto;
+	font-size: var(--of-font-size-300);
+	font-weight: var(--of-weight-semibold);
+	color: var(--of-text-2);
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.of-sidebar-title {
+	display: none;
+}
+
+html.layout-large body.of-ribbon #layout-sidebar > .header .of-sidebar-title,
+html.layout-normal body.of-ribbon #layout-sidebar > .header .of-sidebar-title {
+	display: block;
+}
+
+html.layout-large body.of-ribbon #layout-sidebar > .header a.sidebar-menu,
+html.layout-normal body.of-ribbon #layout-sidebar > .header a.sidebar-menu {
+	width: 32px;
+	height: 32px;
+	line-height: 32px;
+	border-radius: var(--of-radius-s);
+}
+
+html.layout-large body.of-ribbon #layout-sidebar > .header a.sidebar-menu:hover,
+html.layout-normal body.of-ribbon #layout-sidebar > .header a.sidebar-menu:hover {
+	background: var(--of-surface-hover);
+}
+
+/* Pantalla mitjana: el botó de carpetes de l'Elastic ja indica on som; es prioritzen les accions */
+html.layout-normal body.task-mail.action-none #layout-list > .header > .header-title {
+	display: none !important;
+}
+
+html.layout-normal body.task-mail.action-none #layout-list > .header {
+	padding-left: 4px;
+}
+
+html.layout-normal body.task-mail.action-none #layout-list > .header .toolbar {
+	margin-right: auto;
+}
