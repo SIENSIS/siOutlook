@@ -642,7 +642,27 @@ html.dark-mode body #layout-sidebar > .header #identity_switch_menu {
 	color: var(--of-text-2);
 }
 
-/* Bombolla amb el total de no llegits dels ALTRES comptes sobre el selector tancat */
+/* No llegits del compte actual, dins del selector (a la dreta), com els comptadors de carpetes */
+:root body #layout-sidebar > .header .of-isw-wrap #identity_switch_menu {
+	padding-right: 64px !important;
+}
+
+:root body .of-isw-wrap .of-isw-local {
+	position: absolute;
+	right: 30px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--of-accent-text);
+	font-size: var(--of-font-size-200);
+	font-weight: var(--of-weight-semibold);
+	pointer-events: none;
+}
+
+:root body .of-isw-wrap .of-isw-local[hidden] {
+	display: none;
+}
+
+/* Bombolla a la cantonada: total de TOTS els comptes (només si n'hi ha en altres comptes) (D-014) */
 :root body .of-isw-wrap .of-isw-total {
 	position: absolute;
 	top: -5px;
@@ -671,4 +691,28 @@ html.layout-large body.of-has-isw #layout-sidebar > .header,
 html.layout-normal body.of-has-isw #layout-sidebar > .header {
 	overflow: visible;
 	padding-left: 10px;
+}
+
+/* Desplegable: el compte actiu mostra els seus no llegits (el plugin hi deixa el comptador buit) */
+:root body #identity_switch_dropdown li.of-isw-active .unseen {
+	display: none !important;
+}
+
+:root body #identity_switch_dropdown .of-isw-mine {
+	margin-left: auto;
+	flex: 0 0 auto;
+	min-width: 22px;
+	height: 20px;
+	padding: 0 6px;
+	border-radius: var(--of-radius-pill);
+	background: var(--of-accent);
+	color: var(--of-on-accent);
+	font-size: var(--of-font-size-100);
+	font-weight: var(--of-weight-semibold);
+	line-height: 20px;
+	text-align: center;
+}
+
+:root body #identity_switch_dropdown .of-isw-mine[hidden] {
+	display: none;
 }
