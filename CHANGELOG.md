@@ -1,0 +1,66 @@
+# Registre de canvis
+
+Tots els canvis rellevants del tema **outlook_fluent**, del plugin **outlook_fluent_prefs** i de l'script
+**install.sh**. El format segueix [Keep a Changelog](https://keepachangelog.com/ca/1.1.0/) i les versions,
+[Semantic Versioning](https://semver.org/lang/ca/). La versió publicada és la del fitxer [`VERSION`](VERSION).
+
+**Per publicar una versió nova:** afegir-ne l'apartat aquí, actualitzar `VERSION` i publicar a `main`.
+L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir si cal actualitzar.
+
+## Sense publicar
+
+_(cap canvi)_
+
+## 1.1.0 — 2026-12-02
+
+### Afegit
+- **identity_switch:** bombolla al selector de comptes tancat amb el total de missatges no llegits dels
+  *altres* comptes. S'actualitza sola quan el plugin refresca els comptadors.
+- **identity_switch:** el compte actiu queda marcat al desplegable.
+- **install.sh** també **actualitza**: si detecta una instal·lació existent, compara versions, desa la
+  versió anterior a `outlook_fluent-backups/<data>/` i substitueix el tema i el plugin sense tocar
+  `config/config.inc.php` ni la configuració del plugin. Si ja és l'última versió, no fa res.
+- Opcions noves de l'script: `--check`, `--update`, `--force` i `--reconfigure`.
+- Fitxer `VERSION` a l'arrel del repositori; l'script en desa una còpia a `skins/outlook_fluent/VERSION`
+  en instal·lar.
+
+### Canviat
+- **identity_switch:** el selector de comptes es mostra **a l'esquerra, damunt de les carpetes** (en
+  forma de píndola que ocupa l'amplada del panell), en lloc de la capçalera superior. El desplegable
+  s'obre just a sota amb la mateixa amplada.
+
+### Corregit
+- **identity_switch:** els comptadors de no llegits del desplegable apareixien desplaçats i retallats
+  segons l'alçada de línia configurada al plugin. Ara s'alineen a la dreta de cada fila.
+
+## 1.0.0 — 2026-12-02
+
+Primera versió. (No portava número de versió: l'script la detecta com a "anterior a 1.1.0".)
+
+### Afegit
+- **Tema `outlook_fluent`**, fill d'Elastic (`"extends": "elastic"`), en CSS pur amb variables `:root` i
+  sense LESS/SASS/Node. Només sobreescriu `templates/includes/footer.html` per carregar el JS auxiliar.
+- **Aspecte Fluent UI / Outlook Web:** capçalera superior amb logo, cerca en forma de píndola i accés a
+  configuració; panells com a targetes arrodonides amb ombres Fluent; rail d'aplicacions; inici de
+  sessió en targeta centrada.
+- **Ribbon** flotant amb el botó primari **Correu nou** i accions amb icona i etiqueta.
+- **Llista de missatges:** avatars circulars d'inicials, barra vertical d'accent als no llegits,
+  tipografia jeràrquica i marcats amb fons suau.
+- **Densitats:** *Còmoda* (3 línies amb fragment del cos, via IMAP `PREVIEW`/`SNIPPET`) i *Compacta*.
+- **Disposicions:** 3 columnes, lectura inferior i vista enfocada (botó hamburguesa per plegar les carpetes).
+- **Tema de color:** clar, fosc i automàtic, sincronitzat amb el mode fosc nadiu de l'Elastic.
+- **Colors d'accent:** **Taronja siensis** (per defecte; `#C25400` en botons i `#FE932E` en indicadors),
+  Blau Outlook, Verd, Lila i Carbó.
+- **Plugin `outlook_fluent_prefs`:** bloc "Aparença (Outlook Fluent)" a *Configuració > Preferències >
+  Interfície d'usuari*, preferències desades al servidor, atributs `data-of-*` al `<body>` sense
+  parpelleig, fragment del cos per a la densitat còmoda i compatibilitat amb identity_switch (que només
+  funciona amb el tema `elastic`) sense modificar-lo. Traduccions ca_ES, es_ES i en_US.
+- **Panell ràpid d'aparença** a la capçalera (tema, accent, disposició i densitat).
+- **Integració de plugins:** archive, markasjunk, zipdownload, identity_switch, managesieve, contextmenu,
+  show_additional_headers, authres_status, show_folder_size (accés al peu del panell de carpetes, al
+  costat de la quota), attachment_reminder, newmail_notifier, twofactor_gauthenticator, emoticons i
+  **mailtrack** (casella "Seguiment d'obertura" destacada com a targeta a les opcions de redacció).
+- Menús emergents, diàlegs i notificacions amb estil Fluent.
+- **install.sh:** instal·lació des de l'arrel de Roundcube amb `curl … | sudo bash`, còpies de
+  seguretat, validació amb `php -l`, `--dry-run`, `--force-skin`, `--no-default-skin` i `--uninstall`.
+- `README.md` amb la instal·lació i `tools/gen_accent_map.py` per regenerar el mapa de colors.
