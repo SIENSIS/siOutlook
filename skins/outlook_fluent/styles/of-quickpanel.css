@@ -1,0 +1,198 @@
+/*
+ * outlook_fluent — panell ràpid d'aparença (#of-quickpanel)
+ * S'obre des del botó de paleta de la capçalera. Desa a les preferències de Roundcube
+ * (plugin outlook_fluent_prefs, rcmail.save_pref) i a localStorage com a memòria cau.
+ */
+
+#of-quickpanel {
+	position: fixed;
+	top: calc(var(--of-topbar-h) - 2px);
+	right: 12px;
+	z-index: 1100;
+	width: 340px;
+	max-width: calc(100vw - 24px);
+	max-height: calc(100vh - var(--of-topbar-h) - 12px);
+	overflow: auto;
+	padding: 16px;
+	background: var(--of-surface);
+	color: var(--of-text);
+	border: 1px solid var(--of-border);
+	border-radius: var(--of-radius-l);
+	box-shadow: var(--of-shadow-28);
+	font-size: var(--of-font-size-300);
+}
+
+#of-quickpanel[hidden] {
+	display: none;
+}
+
+#of-quickpanel .of-qp-title {
+	font-size: var(--of-font-size-400);
+	font-weight: var(--of-weight-semibold);
+	margin-bottom: 4px;
+}
+
+#of-quickpanel .of-qp-label {
+	margin: 14px 0 6px;
+	font-size: var(--of-font-size-200);
+	font-weight: var(--of-weight-semibold);
+	color: var(--of-text-2);
+}
+
+#of-quickpanel .of-qp-group {
+	display: flex;
+	gap: 6px;
+}
+
+#of-quickpanel .of-qp-opt {
+	font: inherit;
+	color: var(--of-text);
+	background: var(--of-surface);
+	border: 1px solid var(--of-border-strong);
+	border-radius: var(--of-radius-s);
+	cursor: pointer;
+	transition: background-color .1s, border-color .1s, box-shadow .1s;
+}
+
+#of-quickpanel .of-qp-opt:hover {
+	background: var(--of-surface-hover);
+}
+
+#of-quickpanel .of-qp-opt:focus-visible {
+	outline: 2px solid var(--of-text);
+	outline-offset: 1px;
+}
+
+#of-quickpanel .of-qp-opt.selected {
+	border-color: var(--of-accent);
+	background: var(--of-accent-soft);
+	box-shadow: inset 0 0 0 1px var(--of-accent);
+	font-weight: var(--of-weight-semibold);
+}
+
+/* Control segmentat (tema, densitat) */
+#of-quickpanel .of-qp-segmented .of-qp-opt {
+	flex: 1 1 0;
+	min-height: 32px;
+	padding: 4px 6px;
+	font-size: var(--of-font-size-200);
+	line-height: 1.25;
+}
+
+/* Mostres de color d'accent */
+#of-quickpanel .of-qp-swatch .of-qp-opt {
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border-radius: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+#of-quickpanel .of-qp-swatch .of-qp-opt .inner {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+}
+
+#of-quickpanel .of-qp-swatch .of-qp-opt .of-qp-dot {
+	display: block;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+}
+
+#of-quickpanel .of-qp-swatch .of-qp-opt.selected .of-qp-dot:after {
+	content: "\f00c";
+	font-family: 'Icons';
+	font-weight: 900;
+	font-size: 12px;
+	color: #fff;
+	display: flex;
+	height: 100%;
+	align-items: center;
+	justify-content: center;
+}
+
+#of-quickpanel .of-qp-accent-blue .of-qp-dot { background: #0f6cbd; }
+#of-quickpanel .of-qp-accent-green .of-qp-dot { background: #107c10; }
+#of-quickpanel .of-qp-accent-purple .of-qp-dot { background: #5c2d91; }
+#of-quickpanel .of-qp-accent-charcoal .of-qp-dot { background: #323130; }
+
+html.dark-mode #of-quickpanel .of-qp-accent-charcoal .of-qp-dot {
+	box-shadow: inset 0 0 0 1px #8a8886;
+}
+
+/* Targetes de disposició amb miniatura */
+#of-quickpanel .of-qp-cards {
+	flex-direction: column;
+}
+
+#of-quickpanel .of-qp-cards .of-qp-opt {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 10px;
+	text-align: left;
+}
+
+#of-quickpanel .of-qp-mini {
+	flex: 0 0 auto;
+	position: relative;
+	width: 48px;
+	height: 32px;
+	border-radius: 3px;
+	background: var(--of-bg);
+	border: 1px solid var(--of-border-strong);
+	display: grid;
+	gap: 2px;
+	padding: 2px;
+	grid-template-columns: 10px 14px 1fr;
+	grid-template-rows: 1fr;
+}
+
+#of-quickpanel .of-qp-mini i {
+	display: block;
+	border-radius: 1px;
+	background: var(--of-border-strong);
+}
+
+#of-quickpanel .of-qp-mini i:nth-child(3) {
+	background: var(--of-accent-light);
+}
+
+#of-quickpanel .of-qp-layout-bottom .of-qp-mini {
+	grid-template-columns: 10px 1fr;
+	grid-template-rows: 1fr 1fr;
+}
+
+#of-quickpanel .of-qp-layout-bottom .of-qp-mini i:first-child {
+	grid-row: 1 / span 2;
+}
+
+#of-quickpanel .of-qp-layout-focus .of-qp-mini {
+	grid-template-columns: 0 16px 1fr;
+}
+
+#of-quickpanel .of-qp-layout-focus .of-qp-mini i:first-child {
+	visibility: hidden;
+}
+
+/* Enllaç a la configuració completa */
+#of-quickpanel .of-qp-more {
+	display: inline-block;
+	margin-top: 16px;
+	font-weight: var(--of-weight-semibold);
+	color: var(--of-accent-text);
+}
+
+/* Secció del plugin a Configuració > Preferències > Interfície d'usuari */
+:root body #rcmfd_outlook_fluent_theme,
+:root body #rcmfd_outlook_fluent_accent,
+:root body #rcmfd_outlook_fluent_layout,
+:root body #rcmfd_outlook_fluent_density {
+	max-width: 320px;
+}
