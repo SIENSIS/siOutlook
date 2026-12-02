@@ -85,6 +85,7 @@ Si ja tens la darrera versió, l'script ho diu i no fa res.
 2. Revisa `logs/errors.log`.
 3. **identity_switch:** el selector de comptes queda damunt de les carpetes, amb una bombolla amb els no llegits dels altres comptes. Omple sempre el camp *delimitador IMAP* de cada identitat (si és buit, Roundcube dona error).
 4. Els usuaris que ja tenien un tema triat el conserven, tret que facis servir `--force-skin`.
+5. Si el logo no surt, revisa `$config['skin_logo']`: cal tenir entrades `outlook_fluent:*` (vegeu [Logo](#logo)).
 
 ## Configuració
 
@@ -102,6 +103,22 @@ $config['outlook_fluent_preview_length'] = 160;
 ```
 
 Cada usuari pot canviar l'aparença a *Configuració > Preferències > Interfície d'usuari* o amb el botó de paleta de la capçalera. Per bloquejar una opció a tothom: `$config['dont_override'] = ['outlook_fluent_accent'];`
+
+## Logo
+
+El tema fa servir el logo de `$config['skin_logo']`. Les claus amb nom de tema (`elastic:*`, `elastic:login`…)
+**només s'apliquen a aquell tema**: per a outlook_fluent cal afegir les mateixes entrades amb `outlook_fluent:`
+(o fer servir claus sense tema, com `login` o `[favicon]`). Exemple:
+
+```php
+$config['skin_logo'] = [
+    'outlook_fluent:*'            => 'https://siensis.com/img/mail_logo.png',
+    'outlook_fluent:login'        => 'https://siensis.com/img/mail_logo.png',
+    'outlook_fluent:*[link]'      => 'https://correu.siensis.com',
+    'outlook_fluent:login[link]'  => 'https://correu.siensis.com',
+    // ... les entrades elastic:* existents es poden mantenir
+];
+```
 
 ## Instal·lació manual
 

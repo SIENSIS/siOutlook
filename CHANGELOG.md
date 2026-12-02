@@ -12,6 +12,17 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.2.3 — 2026-12-02
+
+### Corregit
+- **identity_switch:** en obrir el Roundcube, els no llegits dels altres comptes no s'actualitzaven fins
+  que passava l'interval de refresc (el plugin només fa la comprovació immediata el primer cop i després
+  mostra els valors desats). Ara, en carregar el correu, el tema demana al mateix plugin que comprovi
+  tots els altres comptes de seguida, un darrere l'altre i com a màxim un cop per minut.
+
+### Documentació
+- README: com configurar el logo per a aquest tema a `$config['skin_logo']` (claus `outlook_fluent:*`).
+
 ## 1.2.2 — 2026-12-02
 
 ### Corregit
