@@ -4,12 +4,26 @@ Tots els canvis rellevants del tema **outlook_fluent**, del plugin **outlook_flu
 **install.sh**. El format segueix [Keep a Changelog](https://keepachangelog.com/ca/1.1.0/) i les versions,
 [Semantic Versioning](https://semver.org/lang/ca/). La versió publicada és la del fitxer [`VERSION`](VERSION).
 
-**Per publicar una versió nova:** afegir-ne l'apartat aquí, actualitzar `VERSION` i publicar a `main`.
+**Per publicar una versió nova:** executar `tools/bump-version.sh X.Y.Z` (actualitza `VERSION` i els `?v=`
+dels CSS), afegir-ne l'apartat aquí i publicar a `main`.
 L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir si cal actualitzar.
 
 ## Sense publicar
 
 _(cap canvi)_
+
+## 1.2.2 — 2026-12-02
+
+### Corregit
+- **Memòria cau del navegador:** després d'actualitzar, el navegador podia continuar fent servir mòduls
+  CSS d'una versió anterior durant 7 dies. Roundcube només refresca `styles.css`, no els fitxers que
+  importa. Per això el número de no llegits del compte actual sortia enganxat al nom ("Webmaster1").
+  Ara els `@import` porten la versió (`?v=1.2.2`) i l'script `install.sh` la posa en cada instal·lació
+  o actualització.
+- El número del compte actual té una separació mínima respecte al nom en qualsevol cas.
+
+### Afegit
+- `tools/bump-version.sh X.Y.Z`: actualitza `VERSION` i el `?v=` dels CSS en publicar una versió.
 
 ## 1.2.1 — 2026-12-02
 

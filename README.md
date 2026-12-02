@@ -132,4 +132,5 @@ Manualment: `$config['skin'] = 'elastic';` i treu `'outlook_fluent_prefs'` de `$
 | `VERSION` | Versió publicada (s'incrementa a cada canvi; l'script la compara amb la instal·lada per decidir si cal actualitzar). |
 | `skins/outlook_fluent/` | El tema (CSS pur + JS auxiliar; vegeu el seu `README.md`). |
 | `plugins/outlook_fluent_prefs/` | Plugin de preferències, previsualització del cos i compatibilitat amb identity_switch. |
+| `tools/bump-version.sh` | Publicar una versió: actualitza `VERSION` i el `?v=` dels CSS (perquè els navegadors no facin servir fitxers antics). |
 | `tools/gen_accent_map.py` | Eina de manteniment (regenera el mapa de colors si canvia l'Elastic). No cal al servidor. |

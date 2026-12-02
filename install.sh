@@ -389,8 +389,15 @@ info "Copiant el tema i el plugin"
 install_dir "skins/$SKIN"
 install_dir "plugins/$PLUGIN"
 
-# Registra la versió instal·lada dins del tema (per a futures actualitzacions)
+# Registra la versió instal·lada dins del tema (per a futures actualitzacions) i la posa als
+# @import dels CSS (?v=...) perquè els navegadors no facin servir mòduls d'una versió anterior
+# (el servidor els deixa a la memòria cau 7 dies i Roundcube només refresca styles.css).
 if [ "$NEW_VERSION" != "desconeguda" ]; then
+    for css in "$RC_ROOT/skins/$SKIN/styles/styles.css" "$RC_ROOT/skins/$SKIN/styles/embed.css"; do
+        if [ -f "$css" ]; then
+            run sed -i -E "s#@import url\(\"([^\"?]+\.css)(\?v=[^\"]*)?\"\)#@import url(\"\1?v=$NEW_VERSION\")#g" "$css"
+        fi
+    done
     if [ "$DRY_RUN" -eq 1 ]; then
         printf '    [dry-run] escriu %s a skins/%s/VERSION\n' "$NEW_VERSION" "$SKIN"
     else
