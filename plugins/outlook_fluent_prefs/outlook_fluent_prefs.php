@@ -37,7 +37,7 @@ class outlook_fluent_prefs extends rcube_plugin
     /** Preferències i valors admesos (el primer és el valor per defecte si no es configura) */
     public const OPTIONS = [
         'theme' => ['auto', 'light', 'dark'],
-        'accent' => ['blue', 'green', 'purple', 'charcoal'],
+        'accent' => ['orange', 'blue', 'green', 'purple', 'charcoal'], // orange = taronja siensis (D-010)
         'layout' => ['three', 'bottom', 'focus'],
         'density' => ['comfortable', 'compact'],
     ];
@@ -79,6 +79,7 @@ class outlook_fluent_prefs extends rcube_plugin
                 'outlook_fluent_prefs.theme_light',
                 'outlook_fluent_prefs.theme_dark',
                 'outlook_fluent_prefs.accent',
+                'outlook_fluent_prefs.accent_orange',
                 'outlook_fluent_prefs.accent_blue',
                 'outlook_fluent_prefs.accent_green',
                 'outlook_fluent_prefs.accent_purple',

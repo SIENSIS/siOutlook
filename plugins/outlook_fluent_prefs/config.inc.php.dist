@@ -1,11 +1,11 @@
 <?php
 
 // Valors per defecte de l'aparença per als usuaris que encara no l'han canviada.
-// theme: auto | light | dark — accent: blue | green | purple | charcoal
+// theme: auto | light | dark — accent: orange (taronja siensis) | blue | green | purple | charcoal
 // layout: three | bottom | focus — density: comfortable | compact
 $config['outlook_fluent_defaults'] = [
     'theme' => 'auto',
-    'accent' => 'blue',
+    'accent' => 'orange',
     'layout' => 'three',
     'density' => 'comfortable',
 ];

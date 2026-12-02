@@ -13,6 +13,7 @@ $labels['theme_auto'] = 'Automàtic (sistema)';
 $labels['theme_light'] = 'Clar';
 $labels['theme_dark'] = 'Fosc';
 $labels['accent'] = 'Color d\'accent';
+$labels['accent_orange'] = 'Taronja siensis';
 $labels['accent_blue'] = 'Blau Outlook';
 $labels['accent_green'] = 'Verd';
 $labels['accent_purple'] = 'Lila';

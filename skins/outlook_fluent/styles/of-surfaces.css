@@ -74,7 +74,7 @@ html:not(.layout-phone) body #taskmenu a.selected:after {
 	bottom: 30%;
 	width: 3px;
 	border-radius: 0 3px 3px 0;
-	background: var(--of-accent);
+	background: var(--of-accent-indicator);
 }
 
 html:not(.layout-phone) body #taskmenu .special-buttons {
@@ -217,7 +217,7 @@ html.layout-normal body #layout > #layout-content {
 	bottom: 25%;
 	width: 3px;
 	border-radius: 0 3px 3px 0;
-	background: var(--of-accent);
+	background: var(--of-accent-indicator);
 }
 
 :root body #layout-sidebar ul.treelist li a:before {

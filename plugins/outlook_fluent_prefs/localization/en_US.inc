@@ -13,6 +13,7 @@ $labels['theme_auto'] = 'Automatic (system)';
 $labels['theme_light'] = 'Light';
 $labels['theme_dark'] = 'Dark';
 $labels['accent'] = 'Accent color';
+$labels['accent_orange'] = 'siensis orange';
 $labels['accent_blue'] = 'Outlook blue';
 $labels['accent_green'] = 'Green';
 $labels['accent_purple'] = 'Purple';
