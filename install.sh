@@ -43,7 +43,8 @@
 #   6. Valida la sintaxi PHP de la configuració; si falla, restaura la còpia de seguretat.
 #
 # Què fa (actualització, si ja està instal·lat):
-#   1. Compara la versió instal·lada (skins/outlook_fluent/VERSION) amb la del repositori.
+#   1. Compara la versió instal·lada (skins/outlook_fluent/VERSION, que l'script hi escriu en
+#      instal·lar) amb el fitxer VERSION de l'arrel del repositori.
 #   2. Si n'hi ha una de nova: desa la versió anterior a outlook_fluent-backups/<data>/,
 #      copia el tema i el plugin nous i conserva plugins/outlook_fluent_prefs/config.inc.php.
 #   3. No modifica config/config.inc.php (es manté l'opció triada en instal·lar, p. ex. --force-skin).
@@ -276,7 +277,9 @@ fi
 # --- instal·lació nova o actualització? --------------------------------------------
 read_version() { if [ -f "$1" ]; then tr -d ' \t\r\n' < "$1"; else echo ""; fi; }
 
-NEW_VERSION="$(read_version "$SRC/skins/$SKIN/VERSION")"
+# Font de la versió: VERSION a l'arrel del repositori (els paquets antics la tenien dins del tema)
+NEW_VERSION="$(read_version "$SRC/VERSION")"
+[ -n "$NEW_VERSION" ] || NEW_VERSION="$(read_version "$SRC/skins/$SKIN/VERSION")"
 [ -n "$NEW_VERSION" ] || NEW_VERSION="desconeguda"
 INSTALLED_VERSION="$(read_version "$RC_ROOT/skins/$SKIN/VERSION")"
 HAS_BLOCK=0
@@ -385,6 +388,16 @@ install_dir() {
 info "Copiant el tema i el plugin"
 install_dir "skins/$SKIN"
 install_dir "plugins/$PLUGIN"
+
+# Registra la versió instal·lada dins del tema (per a futures actualitzacions)
+if [ "$NEW_VERSION" != "desconeguda" ]; then
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '    [dry-run] escriu %s a skins/%s/VERSION\n' "$NEW_VERSION" "$SKIN"
+    else
+        printf '%s\n' "$NEW_VERSION" > "$RC_ROOT/skins/$SKIN/VERSION"
+        chown "$OWNER" "$RC_ROOT/skins/$SKIN/VERSION" 2> /dev/null || true
+    fi
+fi
 
 if [ ! -f "$RC_ROOT/plugins/$PLUGIN/config.inc.php" ] && [ -f "$RC_ROOT/plugins/$PLUGIN/config.inc.php.dist" ]; then
     run cp -p "$RC_ROOT/plugins/$PLUGIN/config.inc.php.dist" "$RC_ROOT/plugins/$PLUGIN/config.inc.php"

@@ -7,7 +7,7 @@ Tema **`outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a **
 - Tema clar / fosc / automàtic, 5 colors d'accent (**taronja siensis** per defecte), 3 disposicions i 2 densitats.
 - Integrat amb archive, markasjunk, zipdownload, identity_switch, managesieve, contextmenu, show_additional_headers, authres_status, show_folder_size, attachment_reminder, newmail_notifier, twofactor_gauthenticator, emoticons i mailtrack.
 
-La versió final és sempre a la branca **`main`**.
+La versió final és sempre a la branca **`main`**. Versió actual: vegeu el fitxer [`VERSION`](VERSION).
 
 ---
 
@@ -58,7 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh |
 
 ## Actualitzar
 
-El **mateix script** serveix per actualitzar: si detecta que ja està instal·lat, compara la versió instal·lada (`skins/outlook_fluent/VERSION`) amb la de `main` i, si n'hi ha una de nova, substitueix el tema i el plugin **sense tocar la configuració** (ni `config/config.inc.php` ni `plugins/outlook_fluent_prefs/config.inc.php`). La versió anterior queda a `outlook_fluent-backups/<data>/`.
+El **mateix script** serveix per actualitzar: si detecta que ja està instal·lat, compara la versió instal·lada (`skins/outlook_fluent/VERSION`, que l'script hi escriu) amb el fitxer `VERSION` de `main` i, si n'hi ha una de nova, substitueix el tema i el plugin **sense tocar la configuració** (ni `config/config.inc.php` ni `plugins/outlook_fluent_prefs/config.inc.php`). La versió anterior queda a `outlook_fluent-backups/<data>/`.
 
 ```bash
 cd /var/www/roundcube
@@ -128,7 +128,7 @@ Manualment: `$config['skin'] = 'elastic';` i treu `'outlook_fluent_prefs'` de `$
 | Ruta | Contingut |
 |---|---|
 | `install.sh` | Script d'instal·lació / actualització / desinstal·lació. |
-| `skins/outlook_fluent/VERSION` | Versió publicada (s'incrementa a cada canvi; l'script la fa servir per decidir si cal actualitzar). |
+| `VERSION` | Versió publicada (s'incrementa a cada canvi; l'script la compara amb la instal·lada per decidir si cal actualitzar). |
 | `skins/outlook_fluent/` | El tema (CSS pur + JS auxiliar; vegeu el seu `README.md`). |
 | `plugins/outlook_fluent_prefs/` | Plugin de preferències, previsualització del cos i compatibilitat amb identity_switch. |
 | `tools/gen_accent_map.py` | Eina de manteniment (regenera el mapa de colors si canvia l'Elastic). No cal al servidor. |
