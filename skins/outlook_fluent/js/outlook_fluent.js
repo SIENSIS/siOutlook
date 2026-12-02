@@ -42,9 +42,9 @@
      * aquests són el recurs quan el plugin no està actiu)
      * ------------------------------------------------------------------ */
     var TEXTS = {
-        ca: { menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença', newmail: 'Correu nou', folders: 'Carpetes', otheraccounts: 'no llegits en altres comptes' },
-        es: { menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia', newmail: 'Correo nuevo', folders: 'Carpetas', otheraccounts: 'no leídos en otras cuentas' },
-        en: { menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance', newmail: 'New mail', folders: 'Folders', otheraccounts: 'unread in other accounts' },
+        ca: { menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença', newmail: 'Correu nou', folders: 'Carpetes', otheraccounts: 'no llegits en altres comptes', unreadtotal: 'no llegits en total' },
+        es: { menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia', newmail: 'Correo nuevo', folders: 'Carpetas', otheraccounts: 'no leídos en otras cuentas', unreadtotal: 'no leídos en total' },
+        en: { menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance', newmail: 'New mail', folders: 'Folders', otheraccounts: 'unread in other accounts', unreadtotal: 'unread in total' },
     };
 
     function t(key) {
@@ -296,10 +296,14 @@
     }
 
     /* ------------------------------------------------------------------ *
-     * identity_switch: total de no llegits dels ALTRES comptes al selector
-     * tancat (el detall per compte continua al desplegable del plugin).
-     * Llegeix els comptadors que el mateix plugin escriu a
-     * #identity_switch_unseen_<iid> i els segueix amb un MutationObserver.
+     * identity_switch: no llegits al selector tancat (D-014)
+     *  - dins del selector, a la dreta: els del compte actual (Safata d'entrada,
+     *    el mateix número que mostra la llista de carpetes);
+     *  - bombolla a la cantonada: el total de TOTS els comptes (actual + altres),
+     *    només si hi ha no llegits en altres comptes;
+     *  - tooltip amb el desglossament per compte.
+     * Els dels altres comptes es llegeixen dels comptadors que identity_switch
+     * escriu a #identity_switch_unseen_<iid> (MutationObserver).
      * ------------------------------------------------------------------ */
     function init_identity_unread() {
         var menu = $('#identity_switch_menu'),
@@ -309,7 +313,12 @@
             return;
         }
 
-        var badge = $('<span class="of-isw-total" aria-live="polite" hidden>'),
+        var local = $('<span class="of-isw-local" aria-hidden="true" hidden>'),
+            badge = $('<span class="of-isw-total" aria-hidden="true" hidden>'),
+            voice = $('<span class="voice" aria-live="polite">'),
+            fmt = function (n) {
+                return n > 999 ? '999+' : String(n);
+            },
             active_label = function () {
                 // primer node de text del botó = compte actiu
                 var node = menu[0].firstChild;
@@ -320,32 +329,76 @@
 
                 return node ? $.trim(node.nodeValue) : '';
             },
+            current_unread = function () {
+                var counts = rcmail.env.unread_counts || {};
+
+                return parseInt(counts.INBOX, 10) || 0;
+            },
             update = function () {
                 var active = active_label(),
-                    total = 0,
-                    accounts = 0;
+                    mine = current_unread(),
+                    others = 0,
+                    parts = [];
 
                 dropdown.find('li').each(function () {
-                    var counter = $(this).find('.unseen'),
-                        n = parseInt($.trim(counter.text()), 10),
-                        label = $.trim($(this).find('a').clone().children().remove().end().text());
+                    var n = parseInt($.trim($(this).find('.unseen').text()), 10) || 0,
+                        label = $.trim($(this).find('a').clone().children().remove().end().text()),
+                        is_active = label === active;
 
-                    $(this).toggleClass('of-isw-active', label === active);
+                    $(this).toggleClass('of-isw-active', is_active);
 
-                    if (label !== active && n > 0) {
-                        total += n;
-                        accounts++;
+                    // comptador propi del compte actiu (Safata d'entrada actual)
+                    var own = $(this).find('a > .of-isw-mine');
+
+                    if (is_active) {
+                        if (!own.length) {
+                            own = $('<span class="of-isw-mine">').appendTo($(this).children('a'));
+                        }
+                        if (own.text() !== fmt(mine)) {
+                            own.text(fmt(mine));
+                        }
+                        own.prop('hidden', mine === 0);
+                    } else {
+                        own.remove();
+                    }
+
+                    if (is_active) {
+                        parts.unshift(label + ' ' + mine);
+                    } else if (n > 0) {
+                        others += n;
+                        parts.push(label + ' ' + n);
                     }
                 });
 
-                badge.prop('hidden', total === 0)
-                    .text(total > 999 ? '999+' : total)
-                    .attr('title', total ? total + ' · ' + accounts + ' ' + t('otheraccounts') : '');
+                var total = mine + others,
+                    title = total ? fmt(total) + ' ' + t('unreadtotal') + ' · ' + parts.join(' · ') : '';
+
+                local.prop('hidden', mine === 0).text(fmt(mine));
+                badge.prop('hidden', others === 0).text(fmt(total));
+                menu.attr('title', title);
+                voice.text(title);
             };
 
-        badge.insertAfter(menu); // dins de .of-isw-wrap
-        new MutationObserver(update).observe(dropdown[0], { subtree: true, childList: true, characterData: true });
-        update();
+        // L'update també escriu dins del desplegable (comptador del compte actiu): es desconnecta
+        // l'observador mentre s'actualitza per no tornar-se a disparar en bucle.
+        var observer = new MutationObserver(function () {
+                refresh();
+            }),
+            observe = function () {
+                observer.observe(dropdown[0], { subtree: true, childList: true, characterData: true });
+            },
+            refresh = function () {
+                observer.disconnect();
+                try {
+                    update();
+                } finally {
+                    observe();
+                }
+            };
+
+        menu.after(local, badge, voice); // dins de .of-isw-wrap
+        rcmail.addEventListener('set-unread-count', refresh);
+        refresh();
     }
 
     function register_move(node, target) {

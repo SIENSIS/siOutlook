@@ -11,6 +11,16 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.2.0 — 2026-12-02
+
+### Canviat
+- **identity_switch:** el selector de comptes tancat mostra **dos números**:
+  - a dins, a la dreta, els no llegits del **compte actual** (els mateixos que la Safata d'entrada);
+  - a la bombolla de la cantonada, el **total de tots els comptes** (només si n'hi ha en altres comptes).
+  Abans la bombolla mostrava només la suma dels *altres* comptes, i es confonia amb el compte actual.
+- Passant el ratolí pel selector es veu el desglossament: "12 no llegits en total · Webmaster 1 · Josep 6 · …".
+- Al desplegable, el compte actiu també mostra els seus no llegits.
+
 ## 1.1.0 — 2026-12-02
 
 ### Afegit
