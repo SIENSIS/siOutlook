@@ -1,0 +1,113 @@
+# sioutlook — tema Outlook Fluent per a Roundcube
+
+Tema **`outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a **Roundcube 1.7.x**, fill del tema Elastic, i el plugin complementari **`outlook_fluent_prefs`**.
+
+- Capçalera amb cerca, selector d'identitat i panell ràpid d'aparença.
+- Barra d'accions amb el botó **Correu nou**, llista amb avatars i fragment del cos.
+- Tema clar / fosc / automàtic, 5 colors d'accent (**taronja siensis** per defecte), 3 disposicions i 2 densitats.
+- Integrat amb archive, markasjunk, zipdownload, identity_switch, managesieve, contextmenu, show_additional_headers, authres_status, show_folder_size, attachment_reminder, newmail_notifier, twofactor_gauthenticator, emoticons i mailtrack.
+
+La versió final és sempre a la branca **`main`**.
+
+---
+
+## Instal·lació ràpida
+
+Requisits: Roundcube **1.7.x** amb el tema **Elastic**, PHP a la línia d'ordres, `curl` o `wget`, i permisos d'escriptura (root/sudo).
+
+Des de **l'arrel de Roundcube** (la carpeta que conté `config/`, `skins/` i `plugins/`):
+
+```bash
+cd /var/www/roundcube
+curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash
+```
+
+Primer cop? Mira què faria sense canviar res:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash -s -- --dry-run
+```
+
+### Opcions
+
+| Opció | Què fa |
+|---|---|
+| `--dry-run` | Mostra què faria sense canviar res. |
+| `--force-skin` | Imposa el tema a tots els usuaris (afegeix `skin` a `dont_override`). |
+| `--no-default-skin` | Instal·la però no canvia el tema per defecte. |
+| `--yes` | No demana confirmació. |
+| `--uninstall` | Desfà la instal·lació i torna a `elastic`. |
+| `--branch NOM` | Instal·la des d'una altra branca. |
+| `--source CARPETA` | Instal·la des d'una còpia local del repositori. |
+
+Les opcions s'afegeixen després de `bash -s --`, per exemple:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash -s -- --yes --force-skin
+```
+
+### Què fa l'script
+
+1. Comprova que és Roundcube 1.7.x i que hi ha el tema Elastic.
+2. Descarrega `main` i copia `skins/outlook_fluent` i `plugins/outlook_fluent_prefs` (mai com a enllaços simbòlics: Roundcube 1.7 no serveix fitxers estàtics a través d'enllaços que surten de la instal·lació).
+3. Crea `plugins/outlook_fluent_prefs/config.inc.php` si no existeix (no sobreescriu mai el vostre).
+4. Afegeix al final de `config/config.inc.php` un bloc marcat que activa el plugin i posa el tema per defecte. Tornar-lo a executar no el duplica.
+5. Valida la configuració amb `php -l`; si falla, restaura la còpia.
+6. Desa còpies de seguretat a `outlook_fluent-backups/<data>/`.
+
+**Actualitzar** a una versió nova: torna a executar el mateix comandament.
+
+---
+
+## Després d'instal·lar
+
+1. Obre el webmail en una finestra privada i inicia sessió.
+2. Revisa `logs/errors.log`.
+3. **identity_switch:** omple sempre el camp *delimitador IMAP* de cada identitat (si és buit, Roundcube dona error).
+4. Els usuaris que ja tenien un tema triat el conserven, tret que facis servir `--force-skin`.
+
+## Configuració
+
+`plugins/outlook_fluent_prefs/config.inc.php`:
+
+```php
+$config['outlook_fluent_defaults'] = [
+    'theme'   => 'auto',        // auto | light | dark
+    'accent'  => 'orange',      // orange | blue | green | purple | charcoal
+    'layout'  => 'three',       // three | bottom | focus
+    'density' => 'comfortable', // comfortable | compact
+];
+$config['outlook_fluent_previews'] = true;      // fragment del cos (IMAP PREVIEW / SNIPPET, p. ex. Dovecot >= 2.3)
+$config['outlook_fluent_preview_length'] = 160;
+```
+
+Cada usuari pot canviar l'aparença a *Configuració > Preferències > Interfície d'usuari* o amb el botó de paleta de la capçalera. Per bloquejar una opció a tothom: `$config['dont_override'] = ['outlook_fluent_accent'];`
+
+## Instal·lació manual
+
+```bash
+cd /tmp && git clone -b main https://github.com/siensis/sioutlook.git
+cp -r /tmp/sioutlook/skins/outlook_fluent /var/www/roundcube/skins/
+cp -r /tmp/sioutlook/plugins/outlook_fluent_prefs /var/www/roundcube/plugins/
+cp /var/www/roundcube/plugins/outlook_fluent_prefs/config.inc.php.dist /var/www/roundcube/plugins/outlook_fluent_prefs/config.inc.php
+chown -R www-data:www-data /var/www/roundcube/skins/outlook_fluent /var/www/roundcube/plugins/outlook_fluent_prefs
+```
+
+A `config/config.inc.php`: afegeix `'outlook_fluent_prefs'` **al final** de `$config['plugins']` i posa `$config['skin'] = 'outlook_fluent';`.
+
+## Desinstal·lar
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash -s -- --uninstall
+```
+
+Manualment: `$config['skin'] = 'elastic';` i treu `'outlook_fluent_prefs'` de `$config['plugins']`.
+
+## Estructura del repositori
+
+| Ruta | Contingut |
+|---|---|
+| `install.sh` | Script d'instal·lació / actualització / desinstal·lació. |
+| `skins/outlook_fluent/` | El tema (CSS pur + JS auxiliar; vegeu el seu `README.md`). |
+| `plugins/outlook_fluent_prefs/` | Plugin de preferències, previsualització del cos i compatibilitat amb identity_switch. |
+| `tools/gen_accent_map.py` | Eina de manteniment (regenera el mapa de colors si canvia l'Elastic). No cal al servidor. |
