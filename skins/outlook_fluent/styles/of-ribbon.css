@@ -79,7 +79,7 @@ html.layout-normal body.of-ribbon #layout > #layout-content > .header {
 
 /* Separador vertical després del botó primari */
 :root body #layout-content > .header a.of-newmail + .of-sep,
-:root body.of-ribbon #layout-content > .header > .toolbar > li.spacer {
+:root body #layout-content > .header > .toolbar > li.spacer {
 	display: inline-block;
 	width: 1px;
 	height: 20px;
@@ -89,8 +89,8 @@ html.layout-normal body.of-ribbon #layout > #layout-content > .header {
 }
 
 /* --- Botons del ribbon: icona + etiqueta en línia (Fluent "simplified ribbon") --- */
-html.layout-large body.of-ribbon #layout-content > .header > .toolbar,
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar {
+html.layout-large body #layout-content > .header > .toolbar,
+html.layout-normal body #layout-content > .header > .toolbar {
 	display: flex;
 	align-items: center;
 	flex-wrap: nowrap;
@@ -101,29 +101,29 @@ html.layout-normal body.of-ribbon #layout-content > .header > .toolbar {
 	min-width: 0;
 }
 
-body.of-ribbon #layout-content > .header > .toolbar > li {
+body #layout-content > .header > .toolbar > li {
 	display: inline-flex;
 	align-items: center;
 	height: 32px;
 }
 
-body.of-ribbon #layout-content > .header > .toolbar > li[style*="none"],
-body.of-ribbon #layout-content > .header > .toolbar a.hidden {
+body #layout-content > .header > .toolbar > li[style*="none"],
+body #layout-content > .header > .toolbar a.hidden {
 	display: none !important;
 }
 
-html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown),
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown),
-html.layout-large body.of-ribbon #layout-content > .header > .toolbar .dropbutton,
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar .dropbutton {
+html.layout-large body #layout-content > .header > .toolbar a:not(.dropdown),
+html.layout-normal body #layout-content > .header > .toolbar a:not(.dropdown),
+html.layout-large body #layout-content > .header > .toolbar .dropbutton,
+html.layout-normal body #layout-content > .header > .toolbar .dropbutton {
 	display: inline-flex;
 	align-items: center;
 	float: none;
 	height: 32px;
 }
 
-html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown),
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown) {
+html.layout-large body #layout-content > .header > .toolbar a:not(.dropdown),
+html.layout-normal body #layout-content > .header > .toolbar a:not(.dropdown) {
 	gap: 6px;
 	min-width: 0;
 	max-width: none;
@@ -134,50 +134,50 @@ html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dr
 	font-size: var(--of-font-size-300);
 }
 
-html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown):before,
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown):before {
+html.layout-large body #layout-content > .header > .toolbar a:not(.dropdown):before,
+html.layout-normal body #layout-content > .header > .toolbar a:not(.dropdown):before {
 	height: auto !important;
 	line-height: 1;
 	font-size: 1rem;
 	color: var(--of-accent-text);
 }
 
-html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown) span.inner,
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown) span.inner {
+html.layout-large body #layout-content > .header > .toolbar a:not(.dropdown) span.inner,
+html.layout-normal body #layout-content > .header > .toolbar a:not(.dropdown) span.inner {
 	display: inline;
 	font-size: var(--of-font-size-300);
 }
 
-html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown):not(.disabled):hover,
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown):not(.disabled):hover,
-html.layout-large body.of-ribbon #layout-content > .header > .toolbar .dropbutton:not(.disabled):hover,
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar .dropbutton:not(.disabled):hover {
+html.layout-large body #layout-content > .header > .toolbar a:not(.dropdown):not(.disabled):hover,
+html.layout-normal body #layout-content > .header > .toolbar a:not(.dropdown):not(.disabled):hover,
+html.layout-large body #layout-content > .header > .toolbar .dropbutton:not(.disabled):hover,
+html.layout-normal body #layout-content > .header > .toolbar .dropbutton:not(.disabled):hover {
 	background-color: var(--of-surface-hover);
 	border-radius: var(--of-radius-s);
 }
 
-html.layout-large body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown).disabled:before,
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown).disabled:before {
+html.layout-large body #layout-content > .header > .toolbar a:not(.dropdown).disabled:before,
+html.layout-normal body #layout-content > .header > .toolbar a:not(.dropdown).disabled:before {
 	color: var(--of-text-disabled);
 }
 
-body.of-ribbon #layout-content > .header > .toolbar .dropbutton a.dropdown {
+body #layout-content > .header > .toolbar .dropbutton a.dropdown {
 	height: 32px;
 	padding: 0 4px;
 	color: var(--of-text-3);
 }
 
-body.of-ribbon #layout-content > .header > .toolbar .dropbutton a.dropdown:before {
+body #layout-content > .header > .toolbar .dropbutton a.dropdown:before {
 	line-height: 32px !important;
 	font-size: .7rem;
 }
 
-body.of-ribbon #layout-content > .header > .toolbar .dropbutton a.button {
+body #layout-content > .header > .toolbar .dropbutton a.button {
 	padding-right: 2px !important;
 }
 
 /* En pantalla mitjana només icones per no desbordar */
-html.layout-normal body.of-ribbon #layout-content > .header > .toolbar a:not(.dropdown) span.inner {
+html.layout-normal body #layout-content > .header > .toolbar a:not(.dropdown) span.inner {
 	display: none;
 }
 

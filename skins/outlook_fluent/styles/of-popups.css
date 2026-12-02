@@ -1,0 +1,273 @@
+/*
+ * outlook_fluent — menús emergents, diàlegs i notificacions (Fluent "Flyout", "Dialog", "Toast")
+ *
+ * Afecta els popovers de l'Elastic (menús de la barra, menú "Més", contextmenu del plugin
+ * contextmenu, selectors de carpeta...), els diàlegs jQuery UI (attachment_reminder,
+ * show_folder_size, confirmacions) i la pila de missatges (#messagestack, newmail_notifier).
+ */
+
+/* --- Menús (popover) ------------------------------------------------------------ */
+:root body .popover,
+:root body div.contextmenu.popover {
+	background: var(--of-surface);
+	border: 1px solid var(--of-border);
+	border-radius: var(--of-radius-m);
+	box-shadow: var(--of-shadow-16);
+	padding: 4px 0;
+	font-size: var(--of-font-size-300);
+}
+
+:root body .popover .popover-body {
+	padding: 0;
+	color: var(--of-text);
+	background: transparent;
+	border-radius: var(--of-radius-m);
+}
+
+:root body .popover > .arrow,
+:root body .popover > .popover-arrow {
+	display: none;
+}
+
+:root body .popover .popover-header {
+	background: var(--of-surface);
+	border-bottom: 1px solid var(--of-divider);
+	color: var(--of-text);
+	font-weight: var(--of-weight-semibold);
+}
+
+:root body .popover ul.menu,
+:root body .popover ul.listing {
+	background: transparent;
+	padding: 0 4px;
+}
+
+:root body .popover ul.menu li,
+:root body .popover ul.listing li {
+	border: 0;
+	background: transparent;
+}
+
+:root body .popover ul.menu li a,
+:root body .popover ul.listing li a,
+:root body .popover ul.menu li > span > a {
+	color: var(--of-text);
+	border: 0;
+	border-radius: var(--of-radius-s);
+	height: 34px;
+	line-height: 34px;
+	padding: 0 10px;
+	text-decoration: none;
+}
+
+:root body .popover ul.menu li a:before,
+:root body .popover ul.listing li a:before {
+	color: var(--of-text-2);
+	font-size: 1rem;
+	margin-right: .6rem;
+}
+
+:root body .popover ul.menu li a.active:hover,
+:root body .popover ul.menu li a.active:focus,
+:root body .popover ul.listing li a.active:hover,
+:root body .popover ul.listing li a.active:focus {
+	background: var(--of-surface-hover);
+	color: var(--of-text);
+}
+
+:root body .popover ul.menu li a.active:hover:before,
+:root body .popover ul.listing li a.active:hover:before {
+	color: var(--of-accent-text);
+}
+
+:root body .popover ul.menu li a.disabled,
+:root body .popover ul.listing li a.disabled {
+	color: var(--of-text-disabled);
+	opacity: 1;
+}
+
+:root body .popover ul.menu li a.disabled:before {
+	color: var(--of-text-disabled);
+}
+
+:root body .popover ul.menu li.separator,
+:root body .popover ul.menu li[role="separator"] {
+	border-top: 1px solid var(--of-divider);
+	margin: 4px 0;
+}
+
+/* Fletxa de submenú del plugin contextmenu */
+:root body div.contextmenu ul.menu li a span.right-arrow,
+:root body div.contextmenu ul.menu li a.submenu:after {
+	color: var(--of-text-3);
+}
+
+/* Element sobre el qual s'ha obert el menú contextual */
+:root body .listing tbody tr.context-source:not(.selected) > td,
+:root body ul.treelist li.context-source:not(.selected) > a {
+	background-color: var(--of-surface-hover);
+}
+
+/* Formularis dins de popovers (opcions de llista, cerca) */
+:root body .popover.propform .popover-body,
+:root body #listoptions-menu {
+	padding: 12px 16px;
+}
+
+/* --- Diàlegs ------------------------------------------------------------------- */
+:root body .ui-widget-overlay {
+	background: rgba(0, 0, 0, .4);
+	opacity: 1;
+}
+
+html.dark-mode body .ui-widget-overlay {
+	background: rgba(0, 0, 0, .6);
+}
+
+:root body .ui-dialog {
+	background: var(--of-surface);
+	color: var(--of-text);
+	border: 1px solid var(--of-border);
+	border-radius: var(--of-radius-l);
+	box-shadow: var(--of-shadow-64);
+	padding: 0;
+	overflow: hidden;
+}
+
+:root body .ui-dialog .ui-dialog-titlebar {
+	background: var(--of-surface);
+	border: 0;
+	padding: 20px 24px 8px;
+}
+
+:root body .ui-dialog .ui-dialog-title {
+	font-size: var(--of-font-size-500);
+	font-weight: var(--of-weight-semibold);
+	color: var(--of-text);
+}
+
+:root body .ui-dialog .ui-dialog-titlebar-close {
+	border-radius: var(--of-radius-s);
+	color: var(--of-text-2);
+	top: 18px;
+	right: 16px;
+}
+
+:root body .ui-dialog .ui-dialog-titlebar-close:hover {
+	background: var(--of-surface-hover);
+}
+
+:root body .ui-dialog .ui-dialog-content {
+	background: var(--of-surface);
+	color: var(--of-text);
+	padding: 8px 24px 16px;
+}
+
+:root body .ui-dialog .ui-dialog-buttonpane {
+	background: var(--of-surface);
+	border: 0;
+	padding: 8px 24px 20px;
+}
+
+:root body .ui-dialog .ui-dialog-buttonpane .btn {
+	min-width: 96px;
+	height: 32px;
+	padding: 0 16px;
+}
+
+/* Taules dins de diàlegs (show_folder_size, etc.) */
+:root body .ui-dialog table {
+	color: var(--of-text);
+}
+
+:root body .ui-dialog table thead th,
+:root body .ui-dialog table td {
+	border-color: var(--of-divider);
+}
+
+:root body .ui-dialog table thead th {
+	font-weight: var(--of-weight-semibold);
+	color: var(--of-text-2);
+	font-size: var(--of-font-size-200);
+}
+
+/* --- Notificacions (#messagestack) ------------------------------------------- */
+:root body #messagestack {
+	right: 16px;
+	bottom: 16px;
+	width: 380px;
+	max-width: calc(100vw - 32px);
+}
+
+:root body #messagestack > div {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-top: 8px;
+	padding: 12px 14px;
+	border: 1px solid var(--of-border);
+	border-left: 4px solid var(--of-accent);
+	border-radius: var(--of-radius-m);
+	background: var(--of-surface);
+	color: var(--of-text);
+	box-shadow: var(--of-shadow-16);
+	font-size: var(--of-font-size-300);
+	line-height: 1.4;
+	opacity: 1;
+}
+
+:root body #messagestack > div > i.icon {
+	flex: 0 0 auto;
+	margin-right: 6px;
+}
+
+:root body #messagestack > div > i.icon:before {
+	color: var(--of-accent);
+}
+
+:root body #messagestack > div.alert-success,
+:root body #messagestack > div.confirmation { border-left-color: var(--of-success); }
+:root body #messagestack > div.alert-success > i.icon:before,
+:root body #messagestack > div.confirmation > i.icon:before { color: var(--of-success); }
+
+:root body #messagestack > div.alert-danger,
+:root body #messagestack > div.error { border-left-color: var(--of-danger); }
+:root body #messagestack > div.alert-danger > i.icon:before,
+:root body #messagestack > div.error > i.icon:before { color: var(--of-danger); }
+
+:root body #messagestack > div.alert-warning,
+:root body #messagestack > div.warning { border-left-color: var(--of-warning); }
+:root body #messagestack > div.alert-warning > i.icon:before,
+:root body #messagestack > div.warning > i.icon:before { color: var(--of-warning); }
+
+:root body #messagestack > div.loading > i.icon:before { color: var(--of-accent); }
+
+/* --- Tooltips ------------------------------------------------------------------- */
+:root body .tooltip .tooltip-inner {
+	background: var(--of-text);
+	color: var(--of-surface);
+	border-radius: var(--of-radius-s);
+	font-size: var(--of-font-size-200);
+}
+
+/* --- Editor HTML (TinyMCE): diàlegs i barra (emoticons) --------------------------- */
+:root body .tox .tox-dialog {
+	border-radius: var(--of-radius-l);
+	box-shadow: var(--of-shadow-64);
+	border-color: var(--of-border);
+}
+
+:root body .tox .tox-menu,
+:root body .tox .tox-collection--list {
+	border-radius: var(--of-radius-m);
+	box-shadow: var(--of-shadow-16);
+}
+
+:root body .tox .tox-collection--grid .tox-collection__item {
+	border-radius: var(--of-radius-s);
+}
+
+:root body .tox.tox-tinymce {
+	border-radius: var(--of-radius-m);
+	border-color: var(--of-border-strong);
+}

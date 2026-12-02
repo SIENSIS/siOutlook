@@ -1,0 +1,499 @@
+/*
+ * outlook_fluent — integració visual dels plugins instal·lats
+ *
+ *  archive, markasjunk ........ botons del ribbon i del menú contextual (heretats de l'Elastic)
+ *  zipdownload ................ "Descarrega tots els adjunts" i menú d'adjunt
+ *  identity_switch ............ selector a la capçalera (of-topbar.css)
+ *  managesieve ................ llista i formulari de filtres
+ *  contextmenu ................ of-popups.css
+ *  show_additional_headers,
+ *  authres_status ............. capçalera del missatge llegit (badges SPF/DKIM/DMARC)
+ *  show_folder_size ........... peu del panell de carpetes + diàleg
+ *  attachment_reminder,
+ *  newmail_notifier ........... diàlegs i notificacions (of-popups.css)
+ *  twofactor_gauthenticator ... login 2FA i configuració
+ *  emoticons .................. editor (of-popups.css)
+ *  mailtrack (CRÍTIC) ......... panell lateral d'opcions de redacció + quadre d'obertures
+ */
+
+/* =========================================================================
+ * Redacció: panell lateral d'adjunts i opcions (mailtrack)
+ * ========================================================================= */
+
+/* Panell lateral sempre visible i amb amplada còmoda en pantalla gran */
+html.layout-large body.action-compose #layout > #layout-sidebar.sidebar-right {
+	flex: 0 0 360px;
+	max-width: 400px;
+	min-width: 320px;
+}
+
+:root body.action-compose #layout-sidebar > .header {
+	justify-content: flex-start;
+	padding-left: 20px;
+}
+
+:root body.action-compose #layout-sidebar > .header .header-title {
+	text-align: left;
+	margin: 0 !important;
+	font-size: var(--of-font-size-400);
+}
+
+:root body.action-compose #layout-sidebar > .scroller {
+	overflow-y: auto;
+	padding: 16px 20px 24px;
+}
+
+/* Zona d'adjunts compacta */
+:root body.action-compose #compose-attachments {
+	border: 1px dashed var(--of-border-strong);
+	border-radius: var(--of-radius-m);
+	background: var(--of-surface-2);
+	padding: 12px;
+	margin: 0 0 20px;
+	min-height: 0;
+	text-align: center;
+}
+
+:root body.action-compose #compose-attachments.hover,
+:root body.action-compose #compose-attachments.active {
+	border-color: var(--of-accent);
+	background: var(--of-accent-soft);
+}
+
+:root body.action-compose #compose-attachments .hint {
+	color: var(--of-text-3);
+	font-size: var(--of-font-size-200);
+	margin-bottom: 8px;
+}
+
+/* La gran icona de "deixa anar aquí" de l'Elastic només quan no hi ha adjunts i en petit */
+:root body.action-compose #compose-attachments ul.attachmentslist:empty {
+	background-size: 40px;
+	min-height: 56px;
+	background-position: center;
+	opacity: .5;
+}
+
+:root body.action-compose #compose-attachments ul.attachmentslist li {
+	border-radius: var(--of-radius-s);
+	background: var(--of-surface);
+	border: 1px solid var(--of-border);
+	margin-bottom: 4px;
+	text-align: left;
+}
+
+/* Opcions de redacció: llista neta d'interruptors */
+:root body.action-compose #compose-options {
+	padding: 0;
+}
+
+:root body.action-compose #compose-options .form-group.row {
+	display: flex;
+	align-items: center;
+	margin: 0;
+	padding: 10px 2px;
+	border-bottom: 1px solid var(--of-divider);
+	min-height: 44px;
+}
+
+:root body.action-compose #compose-options .form-group.row:last-child {
+	border-bottom: 0;
+}
+
+:root body.action-compose #compose-options .form-group.row > label {
+	flex: 1 1 auto;
+	max-width: none;
+	padding: 0;
+	color: var(--of-text);
+	font-size: var(--of-font-size-300);
+}
+
+:root body.action-compose #compose-options .form-group.row > div {
+	flex: 0 0 auto;
+	max-width: none;
+	width: auto;
+	padding: 0;
+}
+
+:root body.action-compose #compose-options .form-group.row > div select.custom-select {
+	min-width: 140px;
+}
+
+/* mailtrack: casella "Seguiment d'obertura" destacada com a targeta, sempre al capdamunt */
+:root body.action-compose #compose-options {
+	display: flex;
+	flex-direction: column;
+}
+
+:root body.action-compose #compose-options .form-group.row:has(#mailtrackopt) {
+	order: -1;
+	margin: 0 0 12px;
+	padding: 12px 14px;
+	border: 1px solid var(--of-border);
+	border-radius: var(--of-radius-m);
+	background: var(--of-surface-2);
+	box-shadow: var(--of-shadow-2);
+	gap: 12px;
+}
+
+:root body.action-compose #compose-options .form-group.row:has(#mailtrackopt:checked) {
+	border-color: var(--of-accent);
+	background: var(--of-accent-soft);
+}
+
+:root body.action-compose #compose-options .form-group.row:has(#mailtrackopt) > label {
+	display: flex;
+	flex-direction: column;
+	font-weight: var(--of-weight-semibold);
+	padding-left: 34px;
+	position: relative;
+	cursor: pointer;
+}
+
+/* Icona (ull = "obertura") */
+:root body.action-compose #compose-options .form-group.row:has(#mailtrackopt) > label:before {
+	content: "\f06e";
+	font-family: 'Icons';
+	font-weight: 900;
+	position: absolute;
+	left: 0;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 24px;
+	height: 24px;
+	line-height: 24px;
+	text-align: center;
+	border-radius: 50%;
+	font-size: 12px;
+	color: var(--of-accent-text);
+	background: var(--of-accent-soft);
+}
+
+:root body.action-compose #compose-options .form-group.row:has(#mailtrackopt:checked) > label:before {
+	color: var(--of-on-accent);
+	background: var(--of-accent);
+}
+
+/* Descripció breu sota el títol: el text "title" del plugin, ja traduït */
+:root body.action-compose #compose-options .form-group.row:has(#mailtrackopt) > label:after {
+	content: attr(title);
+	font-weight: var(--of-weight-regular);
+	font-size: var(--of-font-size-100);
+	color: var(--of-text-3);
+	line-height: 1.35;
+	margin-top: 2px;
+	white-space: normal;
+}
+
+/* Navegadors sense :has(): almenys la casella amb el color d'accent */
+:root body.action-compose #mailtrackopt.form-check-input:checked {
+	background-color: var(--of-accent);
+	border-color: var(--of-accent);
+}
+
+/* Formulari de redacció */
+:root body.action-compose #layout-content .formcontent,
+:root body.action-compose #compose-content {
+	background: var(--of-surface);
+}
+
+:root body.action-compose #compose-headers .form-group.row > label {
+	color: var(--of-text-2);
+}
+
+:root body.action-compose #compose-content .formbuttons button.send {
+	border-radius: var(--of-radius-s);
+	min-width: 110px;
+}
+
+/* mailtrack: quadre d'obertures sobre el correu enviat (estils en línia del plugin) */
+:root body .mailtrack-box {
+	border: 1px solid var(--of-border) !important;
+	border-left: 4px solid var(--of-accent) !important;
+	border-radius: var(--of-radius-m) !important;
+	background: var(--of-accent-soft) !important;
+	color: var(--of-text);
+	padding: 10px 14px !important;
+	box-shadow: var(--of-shadow-2);
+}
+
+/* =========================================================================
+ * Missatge llegit: authres_status + show_additional_headers + zipdownload
+ * ========================================================================= */
+:root body #message-header {
+	border-bottom: 1px solid var(--of-divider);
+	padding-bottom: 12px;
+}
+
+:root body #message-header .subject {
+	font-weight: var(--of-weight-semibold);
+	color: var(--of-text);
+}
+
+/* Badge d'autenticació (SPF/DKIM/DMARC) en forma de píndola */
+:root body #message-header .authres-status-img,
+:root body .header-summary img.authres-status-img,
+:root body #message-header img[src*="authres_status"] {
+	box-sizing: content-box;
+	padding: 2px;
+	border-radius: var(--of-radius-pill);
+	background: var(--of-surface-3);
+	vertical-align: -3px;
+}
+
+/* Capçaleres esteses (Detalls) */
+:root body #message-header .header table.headers-table,
+:root body #message-header table.headers-table {
+	font-size: var(--of-font-size-200);
+	border-radius: var(--of-radius-m);
+	background: var(--of-surface-2);
+}
+
+:root body #message-header table.headers-table td.header-title {
+	color: var(--of-text-3);
+	font-weight: var(--of-weight-semibold);
+	white-space: nowrap;
+}
+
+/* Llista d'adjunts i enllaç "Descarrega tots els adjunts" (zipdownload) */
+:root body #attachment-list li,
+:root body .attachmentslist li {
+	border-radius: var(--of-radius-s);
+}
+
+:root body #message-header .header-links a,
+:root body #message-header .header-links a:before {
+	color: var(--of-accent-text);
+}
+
+:root body #message-header .header-links a.zipdownload:hover,
+:root body #message-header .header-links a:hover {
+	text-decoration: none;
+	background: var(--of-surface-hover);
+	border-radius: var(--of-radius-s);
+}
+
+/* =========================================================================
+ * Peu del panell de carpetes: quota + show_folder_size
+ * ========================================================================= */
+:root body #layout-sidebar > .footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	height: auto;
+	min-height: 44px;
+	line-height: 1.3;
+	padding: 6px 12px;
+}
+
+:root body #layout-sidebar > .footer .quota-widget {
+	flex: 1 1 auto;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+}
+
+:root body #layout-sidebar > .footer .quota-widget .count {
+	color: var(--of-text-3);
+	font-size: var(--of-font-size-100);
+	white-space: nowrap;
+}
+
+:root body .quota-widget .bar {
+	height: 4px;
+	border-radius: var(--of-radius-pill);
+	background: var(--of-surface-pressed);
+	border: 0;
+	overflow: hidden;
+}
+
+:root body .quota-widget .bar .value {
+	border-radius: var(--of-radius-pill);
+	background: var(--of-accent);
+}
+
+:root body #layout-sidebar > .footer a.of-foldersize {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 8px;
+	border-radius: var(--of-radius-s);
+	color: var(--of-text-2);
+	font-size: var(--of-font-size-100);
+	font-weight: var(--of-weight-semibold);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+:root body #layout-sidebar > .footer a.of-foldersize:before {
+	content: "\f200";
+	font-family: 'Icons';
+	font-weight: 900;
+	color: var(--of-accent-text);
+}
+
+:root body #layout-sidebar > .footer a.of-foldersize:hover {
+	background: var(--of-surface-hover);
+	color: var(--of-text);
+}
+
+/* Diàleg de show_folder_size */
+:root body #show-folder-size-table tbody tr:hover td,
+:root body #show-folder-size-table tbody tr:hover th {
+	background-color: var(--of-surface-hover);
+}
+
+:root body #show-folder-size-table td,
+:root body #show-folder-size-table th {
+	padding: 8px 12px;
+}
+
+/* =========================================================================
+ * managesieve (Filtres)
+ * ========================================================================= */
+:root body #filtersetslist tbody tr td,
+:root body #filterslist tbody tr td {
+	border-color: var(--of-divider);
+}
+
+:root body #filtersetslist tbody tr.selected td,
+:root body #filterslist tbody tr.selected td {
+	background-color: var(--of-accent-soft);
+}
+
+:root body #filter-form .rule-row,
+:root body #filter-form .action-row,
+:root body .managesieve-form fieldset {
+	border-radius: var(--of-radius-m);
+}
+
+:root body #filter-form div.rulebox,
+:root body #filter-form div.actionbox {
+	border: 1px solid var(--of-border);
+	border-radius: var(--of-radius-m);
+	background: var(--of-surface-2);
+	padding: 8px;
+	margin-bottom: 8px;
+}
+
+/* =========================================================================
+ * twofactor_gauthenticator
+ * ========================================================================= */
+/* Pantalla de verificació del codi (login): mateixa targeta que l'inici de sessió */
+:root body.task-login #twofactor_gauthenticator-form,
+:root body.task-login form[name="twofactor_gauthenticator_form"] {
+	max-width: 360px;
+	margin: 24px auto 0;
+}
+
+:root body.task-login #twofactor_gauthenticator-form table,
+:root body.task-login form[name="twofactor_gauthenticator_form"] table {
+	width: 100%;
+}
+
+:root body #2FA_qr_code,
+:root body #twofactor_gauthenticator-form #2FA_qr_code {
+	display: inline-block;
+	padding: 12px;
+	background: #fff;
+	border: 1px solid var(--of-border);
+	border-radius: var(--of-radius-m);
+	box-shadow: var(--of-shadow-2);
+}
+
+/* Formularis de configuració: files amb el mateix aire que la resta de Preferències */
+:root body.task-settings .formcontent fieldset {
+	border-radius: var(--of-radius-m);
+}
+
+:root body.task-settings .propform legend,
+:root body.task-settings fieldset > legend {
+	font-weight: var(--of-weight-semibold);
+	color: var(--of-text);
+}
+
+/* Zona de "deixa anar aquí": icona petita en lloc de la gran fletxa de l'Elastic */
+:root body.action-compose #compose-attachments.droptarget {
+	padding-bottom: 8px;
+}
+
+:root body.action-compose #compose-attachments.droptarget:after,
+:root body.action-compose #compose-attachments.droptarget:before {
+	font-size: 1.75rem !important;
+	line-height: 1.2 !important;
+	margin: 6px 0 0 !important;
+	padding: 0 !important;
+	height: auto !important;
+	opacity: .45;
+}
+
+/* Opcions amb selector: etiqueta i control a la mateixa línia */
+:root body.action-compose #compose-options .form-group.row {
+	flex-wrap: nowrap;
+	gap: 12px;
+}
+
+/* Barres d'eines de contingut: sense vores de llista entre botons */
+:root body #layout-content > .header > .toolbar > li {
+	border: 0 !important;
+}
+
+/* Quota: barra flexible al peu (abans de "Mida de les carpetes") */
+:root body #layout-sidebar > .footer .quota-widget .bar {
+	flex: 1 1 auto;
+	min-width: 48px;
+	display: block;
+	order: 1;
+}
+
+:root body #layout-sidebar > .footer .quota-widget .count {
+	order: 2;
+}
+
+:root body #layout-sidebar > .footer .quota-widget:before {
+	color: var(--of-text-3);
+	font-size: 1rem;
+}
+
+/* 2FA: casella "recorda aquest ordinador" alineada amb el seu text */
+:root body.task-login #login-form td.title #remember_2FA {
+	vertical-align: middle;
+	margin: 0 8px 0 0;
+}
+
+:root body.task-login #login-form td.title #remember_2FA + label {
+	display: inline;
+	font-size: var(--of-font-size-200);
+	color: var(--of-text-2);
+}
+
+:root body.task-login #login-form td.title:has(#remember_2FA) {
+	text-align: left;
+	padding: 8px 0;
+}
+
+:root body #layout-sidebar > .footer .quota-widget {
+	overflow: hidden;
+	padding-right: 4px;
+}
+
+:root body #layout-sidebar > .footer a.of-foldersize {
+	margin-left: 4px;
+	border-left: 1px solid var(--of-divider);
+	border-radius: 0 var(--of-radius-s) var(--of-radius-s) 0;
+	padding-left: 10px;
+}
+
+:root body #layout-sidebar > .footer .quota-widget .bar { flex: 1 1 40px; min-width: 30px; }
+:root body #layout-sidebar > .footer .quota-widget .count { flex: 0 0 auto; display: inline-block !important; }
+:root body #layout-sidebar > .footer .quota-widget { min-width: 90px; }
+:root body #layout-sidebar > .footer .quota-widget { overflow: visible; }
+:root body #layout-sidebar > .footer .quota-widget .count { min-width: 2.6em; text-align: right; }
+:root body #layout-sidebar > .footer .quota-widget { min-width: 0; }
+:root body #layout-sidebar > .footer .quota-widget .bar { min-width: 20px; }
+:root body #layout-sidebar > .footer .quota-widget .count { min-width: 0; margin-right: 6px; }
