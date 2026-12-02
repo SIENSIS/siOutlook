@@ -3,6 +3,18 @@
 Tema fill (`"extends": "elastic"`) en **CSS pur** + JS auxiliar. No requereix LESS, SASS ni Node.
 
 ## Instal·lació
+
+### Automàtica (recomanada)
+Des de l'arrel de Roundcube (la carpeta que conté `config/`, `skins/` i `plugins/`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash
+```
+
+Opcions: `--force-skin` (imposar el tema a tothom), `--no-default-skin`, `--dry-run`, `--uninstall`, `--yes`.
+Detalls: `bash install.sh --help`.
+
+### Manual
 1. Copia `skins/outlook_fluent` a `<roundcube>/skins/`.
 2. Copia `plugins/outlook_fluent_prefs` a `<roundcube>/plugins/` i afegeix `'outlook_fluent_prefs'` a `$config['plugins']`
    (opcional però recomanat: preferències al servidor, previsualització del cos i compatibilitat amb identity_switch).

@@ -1,0 +1,319 @@
+#!/usr/bin/env bash
+#
+# install.sh — instal·la el tema outlook_fluent i el plugin outlook_fluent_prefs
+#              en una instal·lació de Roundcube 1.7.x ja funcionant.
+#
+# Ús (des de l'arrel de Roundcube, la carpeta que conté config/, skins/ i plugins/):
+#
+#   curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash
+#
+#   o bé, amb el fitxer descarregat:
+#
+#   sudo bash install.sh [opcions]
+#
+# Opcions:
+#   --force-skin        Imposa el tema a tots els usuaris (afegeix 'skin' a dont_override).
+#   --no-default-skin   No canvia el tema per defecte (només instal·la; cada usuari el pot triar).
+#   --branch NOM        Branca del repositori (per defecte: main).
+#   --source CARPETA    Fa servir una còpia local del repositori en lloc de descarregar-lo.
+#   --dry-run           Mostra què faria sense canviar res.
+#   --uninstall         Treu la configuració afegida (torna a 'elastic') i esborra el tema i el plugin.
+#   -y, --yes           No demana confirmació.
+#   -h, --help          Mostra aquesta ajuda.
+#
+# Què fa:
+#   1. Comprova que és una instal·lació de Roundcube 1.7.x amb el tema Elastic.
+#   2. Fa còpia de seguretat de config/config.inc.php i de les versions anteriors del tema/plugin
+#      a outlook_fluent-backups/<data>/ (fora de skins/ i plugins/).
+#   3. Descarrega el repositori públic (o fa servir --source) i copia
+#      skins/outlook_fluent i plugins/outlook_fluent_prefs (sense enllaços simbòlics).
+#   4. Crea plugins/outlook_fluent_prefs/config.inc.php a partir del .dist si no existeix
+#      (no sobreescriu mai la configuració existent).
+#   5. Afegeix al final de config/config.inc.php un bloc delimitat que activa el plugin
+#      i posa el tema per defecte. El bloc es pot tornar a generar o treure (idempotent).
+#   6. Valida la sintaxi PHP de la configuració; si falla, restaura la còpia de seguretat.
+#
+set -euo pipefail
+
+REPO="siensis/sioutlook"
+BRANCH="main"
+SKIN="outlook_fluent"
+PLUGIN="outlook_fluent_prefs"
+MARK_BEGIN="// >>> outlook_fluent (install.sh) — no editar aquest bloc a mà"
+MARK_END="// <<< outlook_fluent (install.sh)"
+
+FORCE_SKIN=0
+DEFAULT_SKIN=1
+SOURCE=""
+DRY_RUN=0
+UNINSTALL=0
+ASSUME_YES=0
+
+# --- utilitats ------------------------------------------------------------------
+if [ -t 1 ]; then
+    C_OK=$'\e[32m'; C_WARN=$'\e[33m'; C_ERR=$'\e[31m'; C_B=$'\e[1m'; C_0=$'\e[0m'
+else
+    C_OK=""; C_WARN=""; C_ERR=""; C_B=""; C_0=""
+fi
+
+info()  { printf '%s\n' "${C_B}==>${C_0} $*"; }
+ok()    { printf '%s\n' "${C_OK}  ✔${C_0} $*"; }
+warn()  { printf '%s\n' "${C_WARN}  !${C_0} $*" >&2; }
+die()   { printf '%s\n' "${C_ERR}ERROR:${C_0} $*" >&2; exit 1; }
+run()   { if [ "$DRY_RUN" -eq 1 ]; then printf '    [dry-run] %s\n' "$*"; else "$@"; fi; }
+
+usage() { sed -n '2,32p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0; }
+
+confirm() {
+    [ "$ASSUME_YES" -eq 1 ] && return 0
+    [ "$DRY_RUN" -eq 1 ] && return 0
+    # Si s'executa amb "curl | bash", stdin és el script: es pregunta a /dev/tty
+    local tty=/dev/tty answer
+    if [ -r "$tty" ]; then
+        printf '%s [s/N] ' "$1" > "$tty"
+        read -r answer < "$tty" || answer=""
+    else
+        die "Cal confirmació però no hi ha terminal. Torna-ho a executar amb --yes."
+    fi
+    case "$answer" in s|S|si|SI|sí|Sí|y|Y|yes) return 0 ;; *) die "Cancel·lat." ;; esac
+}
+
+# --- arguments ------------------------------------------------------------------
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --force-skin) FORCE_SKIN=1 ;;
+        --no-default-skin) DEFAULT_SKIN=0 ;;
+        --branch) BRANCH="${2:?falta el nom de la branca}"; shift ;;
+        --source) SOURCE="${2:?falta la carpeta}"; shift ;;
+        --dry-run) DRY_RUN=1 ;;
+        --uninstall) UNINSTALL=1 ;;
+        -y|--yes) ASSUME_YES=1 ;;
+        -h|--help) usage ;;
+        *) die "Opció desconeguda: $1 (fes servir --help)" ;;
+    esac
+    shift
+done
+
+RC_ROOT="$(pwd)"
+CONFIG="$RC_ROOT/config/config.inc.php"
+STAMP="$(date +%Y%m%d-%H%M%S)-$$"
+# Les còpies de les versions anteriors van fora de skins/ i plugins/: Roundcube mostraria
+# una carpeta "skins/outlook_fluent.bak" com un tema més al selector d'aparença.
+BACKUP_DIR="$RC_ROOT/outlook_fluent-backups/$STAMP"
+
+# --- 1. comprovacions ------------------------------------------------------------
+info "Comprovant la instal·lació de Roundcube a $RC_ROOT"
+
+[ -f "$RC_ROOT/program/include/iniset.php" ] && [ -d "$RC_ROOT/skins" ] && [ -d "$RC_ROOT/plugins" ] \
+    || die "No sembla l'arrel de Roundcube (falten program/include/iniset.php, skins/ o plugins/). Executa l'script des de la carpeta de Roundcube."
+[ -f "$CONFIG" ] || die "No existeix $CONFIG"
+[ -w "$CONFIG" ] || [ "$DRY_RUN" -eq 1 ] || die "No es pot escriure $CONFIG (executa-ho com a root o amb sudo)."
+
+RC_VERSION="$(sed -n "s/.*define('RCMAIL_VERSION', *'\([^']*\)').*/\1/p" "$RC_ROOT/program/include/iniset.php" | head -n1)"
+[ -n "$RC_VERSION" ] || die "No s'ha pogut llegir la versió de Roundcube."
+case "$RC_VERSION" in
+    1.7.*) ok "Roundcube $RC_VERSION" ;;
+    *) warn "Roundcube $RC_VERSION: el tema s'ha provat amb la 1.7.7."; confirm "Vols continuar igualment?" ;;
+esac
+
+PHP_BIN="$(command -v php || true)"
+[ -n "$PHP_BIN" ] || die "No es troba l'ordre 'php' (cal per validar la configuració)."
+
+# Propietari dels fitxers (el mateix que els de skins/elastic, o el de la carpeta)
+OWNER="$(stat -c '%U:%G' "$RC_ROOT/skins/elastic" 2>/dev/null || stat -c '%U:%G' "$RC_ROOT/skins")"
+
+# --- bloc de configuració ---------------------------------------------------------
+remove_block() {
+    # Treu el bloc delimitat (si existeix) del fitxer indicat
+    local file="$1" tmp
+    tmp="$(mktemp)"
+    awk -v b="$MARK_BEGIN" -v e="$MARK_END" '
+        index($0, b) == 1 { skip = 1; next }
+        skip && index($0, e) == 1 { skip = 0; next }
+        !skip { print }
+    ' "$file" > "$tmp"
+    cat "$tmp" > "$file"
+    rm -f "$tmp"
+}
+
+strip_trailing_blank() {
+    # Treu les línies en blanc del final (perquè reinstal·lar no les acumuli)
+    local file="$1" tmp
+    tmp="$(mktemp)"
+    awk '{ lines[NR] = $0 } END { n = NR; while (n > 0 && lines[n] ~ /^[[:space:]]*$/) n--; for (i = 1; i <= n; i++) print lines[i] }' "$file" > "$tmp"
+    cat "$tmp" > "$file"
+    rm -f "$tmp"
+}
+
+config_block() {
+    printf '%s\n' "$MARK_BEGIN"
+    printf '%s\n' "\$config['plugins'] = array_values(array_unique(array_merge((array) (\$config['plugins'] ?? []), ['$PLUGIN'])));"
+    if [ "$DEFAULT_SKIN" -eq 1 ]; then
+        printf '%s\n' "\$config['skin'] = '$SKIN';"
+    fi
+    if [ "$FORCE_SKIN" -eq 1 ]; then
+        printf '%s\n' "\$config['dont_override'] = array_values(array_unique(array_merge((array) (\$config['dont_override'] ?? []), ['skin'])));"
+    fi
+    printf '%s\n' "$MARK_END"
+}
+
+write_config() {
+    # $1 = 1 per afegir el bloc, 0 per només treure'l
+    local add="$1" backup="$BACKUP_DIR/config.inc.php" tmp
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '    [dry-run] còpia de seguretat: %s\n' "$backup"
+        [ "$add" -eq 1 ] && { printf '    [dry-run] bloc que s'"'"'afegiria a config.inc.php:\n'; config_block | sed 's/^/      /'; }
+        return 0
+    fi
+
+    mkdir -p "$BACKUP_DIR"
+    cp -p "$CONFIG" "$backup"
+    ok "Còpia de seguretat: $backup"
+
+    remove_block "$CONFIG"
+    strip_trailing_blank "$CONFIG"
+
+    if [ "$add" -eq 1 ]; then
+        tmp="$(mktemp)"
+        # Si el fitxer acaba amb "?>", el bloc va just abans
+        if tail -c 200 "$CONFIG" | grep -q '?>[[:space:]]*$'; then
+            OF_BLOCK="$(config_block)" awk '
+                { lines[NR] = $0 }
+                END {
+                    last = 0
+                    for (i = NR; i >= 1; i--) if (lines[i] ~ /\?>[[:space:]]*$/) { last = i; break }
+                    for (i = 1; i <= NR; i++) { if (i == last) print ENVIRON["OF_BLOCK"]; print lines[i] }
+                }' "$CONFIG" > "$tmp"
+        else
+            { cat "$CONFIG"; echo; config_block; } > "$tmp"
+        fi
+        cat "$tmp" > "$CONFIG"
+        rm -f "$tmp"
+    fi
+
+    if ! "$PHP_BIN" -l "$CONFIG" > /dev/null 2>&1; then
+        cp -p "$backup" "$CONFIG"
+        die "La configuració resultant té errors de sintaxi PHP. S'ha restaurat la còpia de seguretat."
+    fi
+    ok "config/config.inc.php actualitzat i validat (php -l)"
+}
+
+# --- desinstal·lació ---------------------------------------------------------------
+if [ "$UNINSTALL" -eq 1 ]; then
+    info "Desinstal·lant outlook_fluent"
+    confirm "Es traurà la configuració afegida i s'esborraran skins/$SKIN i plugins/$PLUGIN (amb còpia). Continuar?"
+    write_config 0
+    for dir in "skins/$SKIN" "plugins/$PLUGIN"; do
+        if [ -d "$RC_ROOT/$dir" ]; then
+            run mkdir -p "$BACKUP_DIR/$(dirname "$dir")"
+            run mv "$RC_ROOT/$dir" "$BACKUP_DIR/$dir"
+            ok "$dir → outlook_fluent-backups/$STAMP/$dir"
+        fi
+    done
+    info "Fet. Els usuaris tornen al tema per defecte de la configuració (elastic si no n'hi ha cap altre)."
+    warn "Si algun usuari tenia 'outlook_fluent' desat com a tema propi, Roundcube li mostrarà el tema per defecte."
+    exit 0
+fi
+
+[ -d "$RC_ROOT/skins/elastic" ] && [ -f "$RC_ROOT/skins/elastic/styles/styles.min.css" ] \
+    || die "Falta el tema Elastic (skins/elastic): outlook_fluent en depèn."
+ok "Tema Elastic present"
+
+# --- 2. obtenir els fitxers ---------------------------------------------------------
+WORK=""
+cleanup() { if [ -n "$WORK" ]; then rm -rf "$WORK"; fi; }
+trap cleanup EXIT
+
+if [ -n "$SOURCE" ]; then
+    SRC="$(cd "$SOURCE" && pwd)"
+    info "Fent servir la còpia local $SRC"
+else
+    WORK="$(mktemp -d)"
+    URL="https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH"
+    info "Descarregant $REPO ($BRANCH)"
+    if command -v curl > /dev/null; then
+        curl -fsSL "$URL" -o "$WORK/src.tar.gz" || die "No s'ha pogut descarregar $URL"
+    elif command -v wget > /dev/null; then
+        wget -q "$URL" -O "$WORK/src.tar.gz" || die "No s'ha pogut descarregar $URL"
+    else
+        die "Cal curl o wget (o fes servir --source amb una còpia local del repositori)."
+    fi
+    mkdir -p "$WORK/src"
+    tar -xzf "$WORK/src.tar.gz" -C "$WORK/src" --strip-components=1 || die "El fitxer descarregat no és vàlid."
+    SRC="$WORK/src"
+    ok "Descarregat"
+fi
+
+[ -f "$SRC/skins/$SKIN/meta.json" ] || die "No es troba skins/$SKIN a $SRC"
+[ -f "$SRC/plugins/$PLUGIN/$PLUGIN.php" ] || die "No es troba plugins/$PLUGIN a $SRC"
+
+# Validació ràpida del PHP del plugin abans de copiar-lo
+"$PHP_BIN" -l "$SRC/plugins/$PLUGIN/$PLUGIN.php" > /dev/null 2>&1 || die "El fitxer del plugin té errors de sintaxi PHP."
+
+echo
+info "Resum"
+printf '    Roundcube:            %s (%s)\n' "$RC_ROOT" "$RC_VERSION"
+printf '    Propietari fitxers:   %s\n' "$OWNER"
+printf '    Tema per defecte:     %s\n' "$([ "$DEFAULT_SKIN" -eq 1 ] && echo "$SKIN" || echo "sense canvis")"
+printf '    Imposar a tothom:     %s\n' "$([ "$FORCE_SKIN" -eq 1 ] && echo "sí (dont_override)" || echo "no")"
+echo
+confirm "Instal·lar outlook_fluent?"
+
+# --- 3/4. copiar tema i plugin ------------------------------------------------------
+install_dir() {
+    # $1 = ruta relativa (skins/outlook_fluent o plugins/outlook_fluent_prefs)
+    local rel="$1" dst="$RC_ROOT/$1" keep_cfg=""
+    if [ -L "$dst" ]; then
+        die "$rel és un enllaç simbòlic. Roundcube 1.7 no serveix fitxers estàtics a través d'enllaços que surten de la instal·lació: treu-lo i torna a executar l'script."
+    fi
+    if [ -d "$dst" ]; then
+        # Conserva la configuració local del plugin
+        if [ -f "$dst/config.inc.php" ]; then
+            keep_cfg="$(mktemp)"
+            cp -p "$dst/config.inc.php" "$keep_cfg"
+        fi
+        run mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
+        run mv "$dst" "$BACKUP_DIR/$rel"
+        ok "Versió anterior desada a outlook_fluent-backups/$STAMP/$rel"
+    fi
+    run cp -R "$SRC/$rel" "$dst"
+    if [ -n "$keep_cfg" ]; then
+        run cp -p "$keep_cfg" "$dst/config.inc.php"
+        rm -f "$keep_cfg"
+        ok "Conservat el config.inc.php existent de $rel"
+    fi
+    run chown -R "$OWNER" "$dst" 2> /dev/null || warn "No s'ha pogut canviar el propietari de $rel a $OWNER"
+    ok "Copiat $rel"
+}
+
+info "Copiant el tema i el plugin"
+install_dir "skins/$SKIN"
+install_dir "plugins/$PLUGIN"
+
+if [ ! -f "$RC_ROOT/plugins/$PLUGIN/config.inc.php" ] && [ -f "$RC_ROOT/plugins/$PLUGIN/config.inc.php.dist" ]; then
+    run cp -p "$RC_ROOT/plugins/$PLUGIN/config.inc.php.dist" "$RC_ROOT/plugins/$PLUGIN/config.inc.php"
+    ok "Creat plugins/$PLUGIN/config.inc.php (valors per defecte: taronja, 3 columnes, còmoda, automàtic)"
+fi
+
+# --- 5/6. configuració ----------------------------------------------------------------
+info "Activant el plugin i el tema a config/config.inc.php"
+write_config 1
+
+# --- avisos finals -----------------------------------------------------------------------
+echo
+info "Instal·lació completada"
+if grep -q "identity_switch" "$CONFIG" 2> /dev/null; then
+    warn "identity_switch: omple el camp 'delimitador IMAP' de cada identitat (si és buit, Roundcube dona error)."
+fi
+if [ "$DEFAULT_SKIN" -eq 1 ] && [ "$FORCE_SKIN" -eq 0 ]; then
+    warn "Els usuaris que ja tenien un tema triat el conserven. Per imposar-lo a tothom: --force-skin"
+fi
+cat << EOF
+
+  Següents passos:
+    1. Obre el webmail en una finestra privada i inicia sessió.
+    2. Revisa el registre d'errors:  tail -n 50 $RC_ROOT/logs/errors.log
+    3. Per desfer-ho:               bash install.sh --uninstall
+       Còpies de seguretat:         $BACKUP_DIR
+
+EOF
