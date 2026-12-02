@@ -2,9 +2,9 @@
  * outlook_fluent — capçalera superior unificada (#of-topbar)
  *
  * L'element el crea js/outlook_fluent.js com a germà anterior de #layout (no es toca cap
- * plantilla). Hi mou, sense clonar-los, el formulari de cerca de la llista i el selector
- * d'identitat (identity_switch), de manera que tots els esdeveniments de l'Elastic i dels
- * plugins continuen funcionant. En pantalles petites (html.layout-small/.layout-phone)
+ * plantilla). Hi mou, sense clonar-los, el formulari de cerca de la llista i el nom d'usuari,
+ * de manera que tots els esdeveniments de l'Elastic i dels plugins continuen funcionant.
+ * El selector d'identitat d'identity_switch es queda damunt de les carpetes (D-012, of-plugins.css). En pantalles petites (html.layout-small/.layout-phone)
  * els elements tornen al seu lloc original i l'Elastic recupera el seu comportament mòbil.
  */
 
@@ -211,85 +211,6 @@ html.layout-phone #of-topbar {
 	white-space: nowrap;
 	text-align: right;
 	flex: 0 1 auto;
-}
-
-/* identity_switch: el seu menú es reubica a la capçalera i es reestila en Fluent */
-#of-topbar .of-identity #identity_switch_menu {
-	float: none;
-	position: relative;
-	top: auto;
-	margin: 0;
-	width: auto;
-	min-width: 180px;
-	max-width: 280px;
-	height: 32px !important;
-	line-height: 30px;
-	padding: 0 12px 0 30px !important;
-	border: 1px solid var(--of-border) !important;
-	border-radius: var(--of-radius-pill);
-	background-color: var(--of-surface) !important;
-	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23424242' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e") !important;
-	background-repeat: no-repeat !important;
-	background-size: 8px 10px !important;
-	background-position: left 12px center !important;
-	color: var(--of-text);
-	font-size: var(--of-font-size-200);
-	font-weight: var(--of-weight-semibold);
-	box-shadow: var(--of-shadow-2);
-	cursor: pointer;
-}
-
-#of-topbar .of-identity #identity_switch_menu:hover {
-	border-color: var(--of-border-strong) !important;
-}
-
-html.dark-mode #of-topbar .of-identity #identity_switch_menu {
-	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23d6d6d6' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e") !important;
-}
-
-/* El desplegable del plugin és position:fixed amb un transform fix: el reposicionem sota el botó */
-#of-topbar .of-identity #identity_switch_dropdown {
-	position: fixed;
-	transform: none !important;
-	top: calc(var(--of-topbar-h) - 4px) !important;
-	left: auto !important;
-	right: 120px;
-	margin: 0 !important;
-	width: 260px;
-	max-width: 300px;
-	max-height: 320px;
-	padding: 4px 0;
-	line-height: 32px;
-	border: 1px solid var(--of-border) !important;
-	border-radius: var(--of-radius-m) !important;
-	background: var(--of-surface) !important;
-	box-shadow: var(--of-shadow-16) !important;
-	z-index: 1000;
-}
-
-#of-topbar .of-identity #identity_switch_dropdown li {
-	width: auto;
-	margin: 0 4px;
-	border-radius: var(--of-radius-s);
-}
-
-#of-topbar .of-identity #identity_switch_dropdown li:hover {
-	background: var(--of-surface-hover) !important;
-}
-
-#of-topbar .of-identity #identity_switch_dropdown a {
-	color: var(--of-text) !important;
-	font-weight: var(--of-weight-regular);
-}
-
-#of-topbar .of-identity #identity_switch_dropdown .unseen {
-	background: var(--of-accent);
-	color: var(--of-on-accent);
-	border-radius: var(--of-radius-pill);
-	top: 6px !important;
-	right: 6px;
-	line-height: 20px !important;
-	font-size: var(--of-font-size-100) !important;
 }
 
 /* Pantalles mitjanes: s'amaga el nom del producte per guanyar espai */

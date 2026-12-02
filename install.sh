@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 #
-# install.sh — instal·la el tema outlook_fluent i el plugin outlook_fluent_prefs
+# install.sh — instal·la o ACTUALITZA el tema outlook_fluent i el plugin outlook_fluent_prefs
 #              en una instal·lació de Roundcube 1.7.x ja funcionant.
+#
+# El mateix script serveix per a les dues coses: si detecta que ja està instal·lat,
+# compara versions i, si n'hi ha una de nova, actualitza els fitxers SENSE tocar la
+# configuració (ni config/config.inc.php ni la del plugin).
 #
 # Ús (des de l'arrel de Roundcube, la carpeta que conté config/, skins/ i plugins/):
 #
@@ -12,6 +16,11 @@
 #   sudo bash install.sh [opcions]
 #
 # Opcions:
+#   --check             Només diu quina versió hi ha instal·lada i si n'hi ha una de nova.
+#   --update            Força el mode actualització (error si no està instal·lat).
+#   --force             Actualitza encara que la versió sigui la mateixa (o anterior).
+#   --reconfigure       En una instal·lació existent, torna a escriure el bloc de configuració
+#                       amb les opcions indicades (--force-skin / --no-default-skin).
 #   --force-skin        Imposa el tema a tots els usuaris (afegeix 'skin' a dont_override).
 #   --no-default-skin   No canvia el tema per defecte (només instal·la; cada usuari el pot triar).
 #   --branch NOM        Branca del repositori (per defecte: main).
@@ -21,7 +30,7 @@
 #   -y, --yes           No demana confirmació.
 #   -h, --help          Mostra aquesta ajuda.
 #
-# Què fa:
+# Què fa (instal·lació nova):
 #   1. Comprova que és una instal·lació de Roundcube 1.7.x amb el tema Elastic.
 #   2. Fa còpia de seguretat de config/config.inc.php i de les versions anteriors del tema/plugin
 #      a outlook_fluent-backups/<data>/ (fora de skins/ i plugins/).
@@ -32,6 +41,12 @@
 #   5. Afegeix al final de config/config.inc.php un bloc delimitat que activa el plugin
 #      i posa el tema per defecte. El bloc es pot tornar a generar o treure (idempotent).
 #   6. Valida la sintaxi PHP de la configuració; si falla, restaura la còpia de seguretat.
+#
+# Què fa (actualització, si ja està instal·lat):
+#   1. Compara la versió instal·lada (skins/outlook_fluent/VERSION) amb la del repositori.
+#   2. Si n'hi ha una de nova: desa la versió anterior a outlook_fluent-backups/<data>/,
+#      copia el tema i el plugin nous i conserva plugins/outlook_fluent_prefs/config.inc.php.
+#   3. No modifica config/config.inc.php (es manté l'opció triada en instal·lar, p. ex. --force-skin).
 #
 set -euo pipefail
 
@@ -48,6 +63,10 @@ SOURCE=""
 DRY_RUN=0
 UNINSTALL=0
 ASSUME_YES=0
+CHECK_ONLY=0
+FORCE_UPDATE=0
+WANT_UPDATE=0
+RECONFIGURE=0
 
 # --- utilitats ------------------------------------------------------------------
 if [ -t 1 ]; then
@@ -62,7 +81,7 @@ warn()  { printf '%s\n' "${C_WARN}  !${C_0} $*" >&2; }
 die()   { printf '%s\n' "${C_ERR}ERROR:${C_0} $*" >&2; exit 1; }
 run()   { if [ "$DRY_RUN" -eq 1 ]; then printf '    [dry-run] %s\n' "$*"; else "$@"; fi; }
 
-usage() { sed -n '2,32p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '2,/^set -euo/p' "$0" 2>/dev/null | grep '^#' | sed 's/^# \{0,1\}//'; exit 0; }
 
 confirm() {
     [ "$ASSUME_YES" -eq 1 ] && return 0
@@ -87,6 +106,10 @@ while [ $# -gt 0 ]; do
         --source) SOURCE="${2:?falta la carpeta}"; shift ;;
         --dry-run) DRY_RUN=1 ;;
         --uninstall) UNINSTALL=1 ;;
+        --check) CHECK_ONLY=1 ;;
+        --update) WANT_UPDATE=1 ;;
+        --force) FORCE_UPDATE=1 ;;
+        --reconfigure) RECONFIGURE=1 ;;
         -y|--yes) ASSUME_YES=1 ;;
         -h|--help) usage ;;
         *) die "Opció desconeguda: $1 (fes servir --help)" ;;
@@ -250,14 +273,87 @@ fi
 # Validació ràpida del PHP del plugin abans de copiar-lo
 "$PHP_BIN" -l "$SRC/plugins/$PLUGIN/$PLUGIN.php" > /dev/null 2>&1 || die "El fitxer del plugin té errors de sintaxi PHP."
 
+# --- instal·lació nova o actualització? --------------------------------------------
+read_version() { if [ -f "$1" ]; then tr -d ' \t\r\n' < "$1"; else echo ""; fi; }
+
+NEW_VERSION="$(read_version "$SRC/skins/$SKIN/VERSION")"
+[ -n "$NEW_VERSION" ] || NEW_VERSION="desconeguda"
+INSTALLED_VERSION="$(read_version "$RC_ROOT/skins/$SKIN/VERSION")"
+HAS_BLOCK=0
+if grep -qF "$MARK_BEGIN" "$CONFIG"; then HAS_BLOCK=1; fi
+
+if [ -d "$RC_ROOT/skins/$SKIN" ] || [ -d "$RC_ROOT/plugins/$PLUGIN" ] || [ "$HAS_BLOCK" -eq 1 ]; then
+    INSTALLED=1
+    [ -n "$INSTALLED_VERSION" ] || INSTALLED_VERSION="anterior a 1.1.0"
+else
+    INSTALLED=0
+    INSTALLED_VERSION="no instal·lat"
+fi
+
+# Compara versions x.y.z (cert si $1 < $2)
+version_lt() {
+    [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" = "$1" ]
+}
+
+UP_TO_DATE=0
+if [ "$INSTALLED" -eq 1 ] && [ "$INSTALLED_VERSION" = "$NEW_VERSION" ]; then
+    UP_TO_DATE=1
+fi
+
+if [ "$CHECK_ONLY" -eq 1 ]; then
+    printf '    Versió instal·lada:   %s\n' "$INSTALLED_VERSION"
+    printf '    Versió disponible:    %s (%s)\n' "$NEW_VERSION" "${SOURCE:-$BRANCH}"
+    if [ "$INSTALLED" -eq 0 ]; then
+        info "No està instal·lat. Executa l'script sense --check per instal·lar-lo."
+    elif [ "$UP_TO_DATE" -eq 1 ]; then
+        info "Ja tens la darrera versió."
+    else
+        info "Hi ha una versió nova: executa l'script sense --check per actualitzar."
+    fi
+    exit 0
+fi
+
+if [ "$WANT_UPDATE" -eq 1 ] && [ "$INSTALLED" -eq 0 ]; then
+    die "--update: outlook_fluent no està instal·lat en aquest Roundcube (executa l'script sense --update)."
+fi
+
+if [ "$INSTALLED" -eq 1 ] && [ "$RECONFIGURE" -eq 0 ]; then
+    MODE="update"
+else
+    MODE="install"
+fi
+
+if [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ]; then
+    ok "Ja tens la darrera versió ($INSTALLED_VERSION). Res a fer."
+    printf '    (Per reinstal·lar-la igualment: --force. Per canviar la configuració: --reconfigure)\n'
+    exit 0
+fi
+
+if [ "$MODE" = "update" ] && [ "$INSTALLED_VERSION" != "anterior a 1.1.0" ] && [ "$NEW_VERSION" != "desconeguda" ] \
+    && version_lt "$NEW_VERSION" "$INSTALLED_VERSION"; then
+    warn "La versió disponible ($NEW_VERSION) és ANTERIOR a la instal·lada ($INSTALLED_VERSION)."
+    [ "$FORCE_UPDATE" -eq 1 ] || die "No es torna a una versió anterior sense --force."
+fi
+
 echo
 info "Resum"
 printf '    Roundcube:            %s (%s)\n' "$RC_ROOT" "$RC_VERSION"
 printf '    Propietari fitxers:   %s\n' "$OWNER"
-printf '    Tema per defecte:     %s\n' "$([ "$DEFAULT_SKIN" -eq 1 ] && echo "$SKIN" || echo "sense canvis")"
-printf '    Imposar a tothom:     %s\n' "$([ "$FORCE_SKIN" -eq 1 ] && echo "sí (dont_override)" || echo "no")"
+printf '    Versió instal·lada:   %s\n' "$INSTALLED_VERSION"
+printf '    Versió nova:          %s\n' "$NEW_VERSION"
+if [ "$MODE" = "update" ]; then
+    printf '    Operació:             ACTUALITZACIÓ (es conserva la configuració)\n'
+else
+    printf '    Operació:             %s\n' "$([ "$INSTALLED" -eq 1 ] && echo "REINSTAL·LACIÓ amb configuració nova" || echo "INSTAL·LACIÓ")"
+    printf '    Tema per defecte:     %s\n' "$([ "$DEFAULT_SKIN" -eq 1 ] && echo "$SKIN" || echo "sense canvis")"
+    printf '    Imposar a tothom:     %s\n' "$([ "$FORCE_SKIN" -eq 1 ] && echo "sí (dont_override)" || echo "no")"
+fi
 echo
-confirm "Instal·lar outlook_fluent?"
+if [ "$MODE" = "update" ]; then
+    confirm "Actualitzar outlook_fluent a la versió $NEW_VERSION?"
+else
+    confirm "Instal·lar outlook_fluent?"
+fi
 
 # --- 3/4. copiar tema i plugin ------------------------------------------------------
 install_dir() {
@@ -296,12 +392,27 @@ if [ ! -f "$RC_ROOT/plugins/$PLUGIN/config.inc.php" ] && [ -f "$RC_ROOT/plugins/
 fi
 
 # --- 5/6. configuració ----------------------------------------------------------------
+if [ "$MODE" = "update" ]; then
+    if [ "$HAS_BLOCK" -eq 1 ]; then
+        ok "config/config.inc.php: sense canvis (es manté la configuració de la instal·lació)"
+    else
+        ok "config/config.inc.php: sense canvis (instal·lació manual detectada; no s'hi afegeix res)"
+    fi
+    echo
+    info "Actualització completada: $INSTALLED_VERSION → $NEW_VERSION"
+    printf '\n  Següents passos:\n'
+    printf '    1. Recarrega el webmail (Ctrl+F5) i comprova que tot es veu bé.\n'
+    printf '    2. Revisa el registre d'"'"'errors:  tail -n 50 %s/logs/errors.log\n' "$RC_ROOT"
+    printf '    3. Versió anterior desada a:     %s\n\n' "$BACKUP_DIR"
+    exit 0
+fi
+
 info "Activant el plugin i el tema a config/config.inc.php"
 write_config 1
 
 # --- avisos finals -----------------------------------------------------------------------
 echo
-info "Instal·lació completada"
+info "Instal·lació completada (versió $NEW_VERSION)"
 if grep -q "identity_switch" "$CONFIG" 2> /dev/null; then
     warn "identity_switch: omple el camp 'delimitador IMAP' de cada identitat (si és buit, Roundcube dona error)."
 fi

@@ -39,6 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh |
 | `--uninstall` | Desfà la instal·lació i torna a `elastic`. |
 | `--branch NOM` | Instal·la des d'una altra branca. |
 | `--source CARPETA` | Instal·la des d'una còpia local del repositori. |
+| `--check`, `--update`, `--force`, `--reconfigure` | Vegeu [Actualitzar](#actualitzar). |
 
 Les opcions s'afegeixen després de `bash -s --`, per exemple:
 
@@ -55,7 +56,26 @@ curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh |
 5. Valida la configuració amb `php -l`; si falla, restaura la còpia.
 6. Desa còpies de seguretat a `outlook_fluent-backups/<data>/`.
 
-**Actualitzar** a una versió nova: torna a executar el mateix comandament.
+## Actualitzar
+
+El **mateix script** serveix per actualitzar: si detecta que ja està instal·lat, compara la versió instal·lada (`skins/outlook_fluent/VERSION`) amb la de `main` i, si n'hi ha una de nova, substitueix el tema i el plugin **sense tocar la configuració** (ni `config/config.inc.php` ni `plugins/outlook_fluent_prefs/config.inc.php`). La versió anterior queda a `outlook_fluent-backups/<data>/`.
+
+```bash
+cd /var/www/roundcube
+# Hi ha versió nova?
+curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash -s -- --check
+# Actualitzar (és el mateix comandament que per instal·lar)
+curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash
+```
+
+| Opció | Què fa |
+|---|---|
+| `--check` | Només mostra la versió instal·lada i la disponible. |
+| `--update` | Força el mode actualització (error si no està instal·lat). |
+| `--force` | Reinstal·la encara que sigui la mateixa versió (o una d'anterior). |
+| `--reconfigure` | Torna a escriure la configuració amb les opcions indicades (p. ex. afegir o treure `--force-skin`). |
+
+Si ja tens la darrera versió, l'script ho diu i no fa res.
 
 ---
 
@@ -63,7 +83,7 @@ curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh |
 
 1. Obre el webmail en una finestra privada i inicia sessió.
 2. Revisa `logs/errors.log`.
-3. **identity_switch:** omple sempre el camp *delimitador IMAP* de cada identitat (si és buit, Roundcube dona error).
+3. **identity_switch:** el selector de comptes queda damunt de les carpetes, amb una bombolla amb els no llegits dels altres comptes. Omple sempre el camp *delimitador IMAP* de cada identitat (si és buit, Roundcube dona error).
 4. Els usuaris que ja tenien un tema triat el conserven, tret que facis servir `--force-skin`.
 
 ## Configuració
@@ -108,6 +128,7 @@ Manualment: `$config['skin'] = 'elastic';` i treu `'outlook_fluent_prefs'` de `$
 | Ruta | Contingut |
 |---|---|
 | `install.sh` | Script d'instal·lació / actualització / desinstal·lació. |
+| `skins/outlook_fluent/VERSION` | Versió publicada (s'incrementa a cada canvi; l'script la fa servir per decidir si cal actualitzar). |
 | `skins/outlook_fluent/` | El tema (CSS pur + JS auxiliar; vegeu el seu `README.md`). |
 | `plugins/outlook_fluent_prefs/` | Plugin de preferències, previsualització del cos i compatibilitat amb identity_switch. |
 | `tools/gen_accent_map.py` | Eina de manteniment (regenera el mapa de colors si canvia l'Elastic). No cal al servidor. |
