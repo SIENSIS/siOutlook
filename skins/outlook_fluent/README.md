@@ -1,16 +1,39 @@
 # outlook_fluent — tema Fluent UI / Outlook Web per a Roundcube 1.7.7
 
-Tema fill (`extends: "elastic"`) en CSS pur i JS auxiliar. No requereix LESS, SASS ni Node.
+Tema fill (`"extends": "elastic"`) en **CSS pur** + JS auxiliar. No requereix LESS, SASS ni Node.
 
 ## Instal·lació
-1. Copia `skins/outlook_fluent` a `skins/` de Roundcube.
-2. (Recomanat) copia `plugins/outlook_fluent_prefs` a `plugins/` i afegeix-lo a `$config['plugins']`.
-3. `$config['skin'] = 'outlook_fluent';`
+1. Copia `skins/outlook_fluent` a `<roundcube>/skins/`.
+2. Copia `plugins/outlook_fluent_prefs` a `<roundcube>/plugins/` i afegeix `'outlook_fluent_prefs'` a `$config['plugins']`
+   (opcional però recomanat: preferències al servidor, previsualització del cos i compatibilitat amb identity_switch).
+3. `$config['skin'] = 'outlook_fluent';` (o tria'l a Configuració > Preferències > Interfície d'usuari).
+4. (Opcional) copia `plugins/outlook_fluent_prefs/config.inc.php.dist` a `config.inc.php` per canviar els valors per defecte.
 
 ## Estructura
-- `meta.json` — hereta l'Elastic.
-- `styles/styles.css` — importa l'Elastic i els mòduls `of-*.css`.
-- `templates/includes/footer.html` — única plantilla sobreescrita (afegeix `js/outlook_fluent.js`).
-- `js/outlook_fluent.js` — capçalera, preferències (`data-*` al `<body>`), sincronització del mode fosc.
+| Fitxer | Funció |
+|---|---|
+| `meta.json` | Hereta l'Elastic. |
+| `templates/includes/footer.html` | **Única plantilla sobreescrita**: la de l'Elastic + `js/outlook_fluent.js`. |
+| `styles/styles.css` | Punt d'entrada: importa l'Elastic i els mòduls següents. |
+| `styles/of-tokens.css` | Variables `:root` (colors, mode fosc, accents, radis, ombres, tipografia). |
+| `styles/of-accent-map.css` | Blau de l'Elastic → `var(--of-accent)` (generat amb `tools/gen_accent_map.py`). |
+| `styles/of-base.css` | Tipografia, botons, camps, icones. |
+| `styles/of-topbar.css` | Capçalera: logo, cerca en píndola, identitat, aparença, configuració. |
+| `styles/of-surfaces.css` | Fons, targetes, rail, carpetes, login. |
+| `styles/of-ribbon.css` | Ribbon flotant amb "Correu nou". |
+| `styles/of-messagelist.css` | Avatars, barra de no llegit, densitats còmoda/compacta. |
+| `styles/of-layouts.css` | 3 columnes, lectura inferior, vista enfocada. |
+| `styles/of-quickpanel.css` | Panell ràpid d'aparença. |
+| `styles/of-popups.css` | Menús (inclòs contextmenu), diàlegs, notificacions, TinyMCE. |
+| `styles/of-plugins.css` | mailtrack, authres_status, zipdownload, show_folder_size, managesieve, 2FA... |
+| `styles/embed.css` | Contingut incrustat (editor). |
+| `js/outlook_fluent.js` | Preferències (`data-of-*`), mode fosc, capçalera, ribbon, avatars, previsualització, panell ràpid, hamburguesa. |
 
-L'eina `tools/gen_accent_map.py` (arrel del repo) regenera `styles/of-accent-map.css` si canvia l'Elastic.
+## Preferències
+`data-of-theme` (light/dark/auto), `data-of-accent` (blue/green/purple/charcoal),
+`data-of-layout` (three/bottom/focus), `data-of-density` (comfortable/compact) al `<body>`.
+Font: preferències d'usuari de Roundcube (plugin) → `localStorage` → valors per defecte.
+
+## Requisits opcionals
+- Fragment del cos a la densitat còmoda: servidor IMAP amb `PREVIEW` o `SNIPPET=FUZZY` (Dovecot ≥ 2.3).
+- `:has()` (navegadors actuals) per a la targeta destacada de mailtrack; sense `:has()` es veu com una opció normal.

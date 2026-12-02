@@ -16,3 +16,5 @@
 @import url("of-messagelist.css"); /* avatars, barra de no llegit, densitats */
 @import url("of-layouts.css");     /* 3 columnes / lectura inferior / enfocada */
 @import url("of-quickpanel.css");  /* panell ràpid d'aparença */
+@import url("of-popups.css");      /* menús, contextmenu, diàlegs, notificacions */
+@import url("of-plugins.css");     /* integració dels plugins (mailtrack, authres, sieve, 2FA...) */

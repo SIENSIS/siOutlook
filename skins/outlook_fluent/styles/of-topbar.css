@@ -228,7 +228,10 @@ html.layout-phone #of-topbar {
 	border: 1px solid var(--of-border) !important;
 	border-radius: var(--of-radius-pill);
 	background-color: var(--of-surface) !important;
-	background-position: left 12px center;
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23424242' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e") !important;
+	background-repeat: no-repeat !important;
+	background-size: 8px 10px !important;
+	background-position: left 12px center !important;
 	color: var(--of-text);
 	font-size: var(--of-font-size-200);
 	font-weight: var(--of-weight-semibold);
@@ -241,7 +244,7 @@ html.layout-phone #of-topbar {
 }
 
 html.dark-mode #of-topbar .of-identity #identity_switch_menu {
-	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23d6d6d6' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e");
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23d6d6d6' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e") !important;
 }
 
 /* El desplegable del plugin és position:fixed amb un transform fix: el reposicionem sota el botó */

@@ -622,6 +622,29 @@
     }
 
     /* ------------------------------------------------------------------ *
+     * show_folder_size: accés directe al peu del panell de carpetes
+     * (executa l'ordre del mateix plugin; no se'n duplica la lògica)
+     * ------------------------------------------------------------------ */
+    function init_folder_footer() {
+        var item = $('#mailboxoptions-menu a.show-folder-size').first(),
+            footer = $('#layout-sidebar > .footer');
+
+        if (!item.length || !footer.length || footer.find('.of-foldersize').length) {
+            return;
+        }
+
+        $('<a class="of-foldersize" href="#" role="button">')
+            .text($.trim(item.text()))
+            .attr('title', $.trim(item.text()))
+            .on('click', function (e) {
+                return rcmail.command('plugin.show_folder_size.show-data', '', this, e);
+            })
+            .appendTo(footer);
+
+        footer.removeClass('hidden');
+    }
+
+    /* ------------------------------------------------------------------ *
      * Vista enfocada: botó hamburguesa
      * ------------------------------------------------------------------ */
     var COLLAPSE_KEY = 'outlook_fluent.sidebar_collapsed';
@@ -702,6 +725,7 @@
         build_quickpanel();
         init_messagelist();
         init_hamburger();
+        init_folder_footer();
 
         // Quan es carrega qualsevol iframe (previsualització, diàlegs...) l'Elastic hi copia el
         // seu propi estat de color; s'hi torna a aplicar la preferència de l'usuari després.
