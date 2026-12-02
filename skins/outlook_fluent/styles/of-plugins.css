@@ -650,6 +650,7 @@ html.dark-mode body #layout-sidebar > .header #identity_switch_menu {
 }
 
 :root body #identity_switch_menu .of-isw-local {
+	margin-left: 8px; /* separació també si mai es mostra en línia */
 	position: absolute;
 	right: 30px;
 	top: 50%;
