@@ -1,0 +1,141 @@
+/*
+ * outlook_fluent — base: tipografia, icones i controls comuns
+ *
+ * Convenció d'especificitat: les regles que han de guanyar l'Elastic (incloses les seves
+ * variants html.dark-mode) porten el prefix ":root body" (0,1,1), que iguala o supera
+ * les regles de l'Elastic, i com que aquest fitxer es carrega després, guanya sense !important.
+ */
+
+/* --- Tipografia ----------------------------------------------------------------- */
+:root body,
+:root body .popover,
+:root body .ui-dialog,
+:root body .tooltip,
+:root body input,
+:root body select,
+:root body textarea,
+:root body button {
+	font-family: var(--of-font);
+}
+
+:root body {
+	color: var(--of-text);
+	background-color: var(--of-bg);
+	-webkit-font-smoothing: antialiased;
+}
+
+:root body a {
+	color: var(--of-accent-text);
+}
+
+:root body a:hover {
+	color: var(--of-accent-strong);
+}
+
+/* --- Icones (joc FontAwesome de l'Elastic, només retocat) ------------------------ */
+/* Mida i to més suaus, com les icones de línia de Fluent; no es canvia cap glif, així
+   les icones que injecten els plugins continuen funcionant. */
+:root body .toolbar a.button:before,
+:root body .toolbar a:before,
+:root body #layout > div > .header a.button:before {
+	opacity: .9;
+}
+
+:root body .toolbar a.disabled,
+:root body .toolbar a.disabled:before,
+:root body a.button.disabled {
+	opacity: .38;
+}
+
+/* --- Botons -------------------------------------------------------------------- */
+:root body .btn {
+	border-radius: var(--of-radius-s);
+	font-weight: var(--of-weight-semibold);
+	font-size: var(--of-font-size-300);
+	transition: background-color .1s, border-color .1s, box-shadow .1s;
+}
+
+:root body .btn-primary {
+	background-color: var(--of-accent);
+	border-color: var(--of-accent);
+	color: var(--of-on-accent);
+}
+
+:root body .btn-primary:hover,
+:root body .btn-primary:focus {
+	background-color: var(--of-accent-strong);
+	border-color: var(--of-accent-strong);
+	color: var(--of-on-accent);
+}
+
+:root body .btn-primary:not(:disabled):not(.disabled):active {
+	background-color: var(--of-accent-pressed);
+	border-color: var(--of-accent-pressed);
+}
+
+:root body .btn-secondary {
+	background-color: var(--of-surface);
+	border-color: var(--of-border-strong);
+	color: var(--of-text);
+}
+
+:root body .btn-secondary:hover,
+:root body .btn-secondary:focus {
+	background-color: var(--of-surface-hover);
+	border-color: var(--of-border-strong);
+	color: var(--of-text);
+}
+
+:root body .btn-danger {
+	background-color: var(--of-danger);
+	border-color: var(--of-danger);
+}
+
+/* --- Camps de formulari -------------------------------------------------------- */
+:root body .form-control,
+:root body .custom-select,
+:root body input.form-control,
+:root body textarea.form-control,
+:root body .input-group-text {
+	border-radius: var(--of-radius-s);
+	border-color: var(--of-border-strong);
+	background-color: var(--of-surface);
+	color: var(--of-text);
+}
+
+:root body .input-group-text {
+	background-color: var(--of-surface-3);
+	color: var(--of-text-2);
+}
+
+:root body .form-control:focus,
+:root body .custom-select:focus {
+	border-color: var(--of-border-strong);
+	border-bottom-color: var(--of-accent);
+	box-shadow: inset 0 -1px 0 0 var(--of-accent);
+}
+
+/* Interruptors i caselles (custom-switch de l'Elastic) amb el color d'accent */
+:root body .custom-control-input:checked ~ .custom-control-label:before,
+:root body input.form-check-input:checked,
+:root body input.custom-control-input:checked {
+	background-color: var(--of-accent);
+	border-color: var(--of-accent);
+}
+
+/* --- Barres de desplaçament discretes ----------------------------------------- */
+:root body .scroller,
+:root body .listing,
+:root body #layout-content .content {
+	scrollbar-width: thin;
+	scrollbar-color: var(--of-border-strong) transparent;
+}
+
+/* --- Focus visible ------------------------------------------------------------ */
+:root body a:focus-visible,
+:root body button:focus-visible,
+:root body .btn:focus-visible {
+	outline: 2px solid var(--of-text);
+	outline-offset: 1px;
+	box-shadow: none;
+}

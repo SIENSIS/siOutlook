@@ -1,0 +1,196 @@
+/*
+ * outlook_fluent — tokens de disseny (Fluent UI 2)
+ *
+ * Tots els mòduls fan servir NOMÉS aquestes variables. Els atributs data-* del <body>
+ * (els aplica js/outlook_fluent.js i el plugin outlook_fluent_prefs) seleccionen variants:
+ *   data-of-theme   = light | dark | auto   (l'aparença real la marca html.dark-mode, com a l'Elastic)
+ *   data-of-accent  = blue | green | purple | charcoal
+ *   data-of-layout  = three | bottom | focus
+ *   data-of-density = comfortable | compact
+ */
+
+:root {
+	/* Tipografia */
+	--of-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Roboto, Arial, sans-serif;
+	--of-font-size-100: 0.75rem;   /* 12px caption */
+	--of-font-size-200: 0.8125rem; /* 13px */
+	--of-font-size-300: 0.875rem;  /* 14px body */
+	--of-font-size-400: 1rem;      /* 16px subtitle */
+	--of-font-size-500: 1.25rem;   /* 20px title */
+	--of-weight-regular: 400;
+	--of-weight-semibold: 600;
+	--of-weight-bold: 700;
+
+	/* Superfícies — mode clar */
+	--of-bg: #f5f5f5;
+	--of-surface: #ffffff;
+	--of-surface-2: #fafafa;
+	--of-surface-3: #f0f0f0;
+	--of-surface-hover: #f5f5f5;
+	--of-surface-pressed: #e0e0e0;
+	--of-border: #e0e0e0;
+	--of-border-strong: #d1d1d1;
+	--of-divider: #ebebeb;
+
+	/* Text */
+	--of-text: #242424;
+	--of-text-2: #424242;
+	--of-text-3: #616161;
+	--of-text-disabled: #bdbdbd;
+
+	/* Estats */
+	--of-danger: #c50f1f;
+	--of-danger-soft: #fdf3f4;
+	--of-success: #107c10;
+	--of-success-soft: #f1faf1;
+	--of-warning: #bc4b09;
+	--of-warning-soft: #fff9f5;
+
+	/* Forma */
+	--of-radius-s: 4px;
+	--of-radius-m: 8px;
+	--of-radius-l: 12px;
+	--of-radius-pill: 999px;
+
+	/* Elevació (Fluent shadow tokens) */
+	--of-shadow-2: 0 0 2px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .14);
+	--of-shadow-4: 0 0 2px rgba(0, 0, 0, .12), 0 2px 4px rgba(0, 0, 0, .14);
+	--of-shadow-8: 0 0 2px rgba(0, 0, 0, .12), 0 4px 8px rgba(0, 0, 0, .14);
+	--of-shadow-16: 0 0 2px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .14);
+	--of-shadow-28: 0 0 8px rgba(0, 0, 0, .12), 0 14px 28px rgba(0, 0, 0, .14);
+	--of-shadow-64: 0 0 8px rgba(0, 0, 0, .12), 0 32px 64px rgba(0, 0, 0, .14);
+
+	/* Mides de disposició */
+	--of-topbar-h: 48px;
+	--of-gap: 8px;
+	--of-rail-w: 68px;
+	--of-ribbon-h: 44px;
+
+	/* Accent per defecte: Blau Outlook */
+	--of-accent: #0f6cbd;
+	--of-accent-strong: #115ea3;
+	--of-accent-pressed: #0c3b5e;
+	--of-accent-light: #96c6fa;
+	--of-accent-soft: #ebf3fc;
+	--of-accent-text: #0f6cbd;
+	--of-on-accent: #ffffff;
+
+	/* Avatars (paleta Fluent de "persona") */
+	--of-avatar-1: #0f6cbd; --of-avatar-1-bg: #cfe4fa;
+	--of-avatar-2: #8a3707; --of-avatar-2-bg: #fde5d4;
+	--of-avatar-3: #0b6a0b; --of-avatar-3-bg: #d6efd6;
+	--of-avatar-4: #5c2e91; --of-avatar-4-bg: #e5daf2;
+	--of-avatar-5: #8b1e46; --of-avatar-5-bg: #f9d9e5;
+	--of-avatar-6: #005b70; --of-avatar-6-bg: #cdedf4;
+	--of-avatar-7: #6e5700; --of-avatar-7-bg: #fbf2c4;
+	--of-avatar-8: #393939; --of-avatar-8-bg: #e0e0e0;
+
+	color-scheme: light;
+}
+
+/* Accents (mode clar) */
+body[data-of-accent="green"] {
+	--of-accent: #107c10;
+	--of-accent-strong: #0e700e;
+	--of-accent-pressed: #094509;
+	--of-accent-light: #9fd89f;
+	--of-accent-soft: #f1faf1;
+	--of-accent-text: #107c10;
+}
+
+body[data-of-accent="purple"] {
+	--of-accent: #5c2d91;
+	--of-accent-strong: #4f2780;
+	--of-accent-pressed: #36195a;
+	--of-accent-light: #c6b1de;
+	--of-accent-soft: #f5f0fa;
+	--of-accent-text: #5c2d91;
+}
+
+body[data-of-accent="charcoal"] {
+	--of-accent: #323130;
+	--of-accent-strong: #252423;
+	--of-accent-pressed: #11100f;
+	--of-accent-light: #a19f9d;
+	--of-accent-soft: #f3f2f1;
+	--of-accent-text: #323130;
+}
+
+/* Mode fosc: s'activa amb html.dark-mode (mecanisme nadiu de l'Elastic) */
+html.dark-mode {
+	--of-bg: #1f1f1f;
+	--of-surface: #292929;
+	--of-surface-2: #2e2e2e;
+	--of-surface-3: #333333;
+	--of-surface-hover: #333333;
+	--of-surface-pressed: #3d3d3d;
+	--of-border: #3d3d3d;
+	--of-border-strong: #525252;
+	--of-divider: #333333;
+
+	--of-text: #ffffff;
+	--of-text-2: #d6d6d6;
+	--of-text-3: #adadad;
+	--of-text-disabled: #5c5c5c;
+
+	--of-danger: #dc626d;
+	--of-danger-soft: #3b1418;
+	--of-success: #54b054;
+	--of-success-soft: #052505;
+	--of-warning: #f98845;
+	--of-warning-soft: #411200;
+
+	--of-shadow-2: 0 0 2px rgba(0, 0, 0, .24), 0 1px 2px rgba(0, 0, 0, .28);
+	--of-shadow-4: 0 0 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .28);
+	--of-shadow-8: 0 0 2px rgba(0, 0, 0, .24), 0 4px 8px rgba(0, 0, 0, .28);
+	--of-shadow-16: 0 0 2px rgba(0, 0, 0, .24), 0 8px 16px rgba(0, 0, 0, .28);
+	--of-shadow-28: 0 0 8px rgba(0, 0, 0, .24), 0 14px 28px rgba(0, 0, 0, .28);
+	--of-shadow-64: 0 0 8px rgba(0, 0, 0, .24), 0 32px 64px rgba(0, 0, 0, .28);
+
+	--of-accent: #2886de;
+	--of-accent-strong: #479ef5;
+	--of-accent-pressed: #0f548c;
+	--of-accent-light: #115ea3;
+	--of-accent-soft: #082338;
+	--of-accent-text: #479ef5;
+	--of-on-accent: #ffffff;
+
+	--of-avatar-1: #b4d6fa; --of-avatar-1-bg: #0e4775;
+	--of-avatar-2: #f4bfab; --of-avatar-2-bg: #6c2a08;
+	--of-avatar-3: #a7e3a5; --of-avatar-3-bg: #0b5a08;
+	--of-avatar-4: #d4c4ec; --of-avatar-4-bg: #46236e;
+	--of-avatar-5: #eeb5ca; --of-avatar-5-bg: #6b0f37;
+	--of-avatar-6: #a6e9ed; --of-avatar-6-bg: #00474f;
+	--of-avatar-7: #f9e2ae; --of-avatar-7-bg: #5c4c00;
+	--of-avatar-8: #d1d1d1; --of-avatar-8-bg: #424242;
+
+	color-scheme: dark;
+}
+
+html.dark-mode body[data-of-accent="green"] {
+	--of-accent: #359b35;
+	--of-accent-strong: #54b054;
+	--of-accent-pressed: #0e700e;
+	--of-accent-light: #107c10;
+	--of-accent-soft: #052505;
+	--of-accent-text: #54b054;
+}
+
+html.dark-mode body[data-of-accent="purple"] {
+	--of-accent: #8764b8;
+	--of-accent-strong: #a083c9;
+	--of-accent-pressed: #5c2d91;
+	--of-accent-light: #5c2d91;
+	--of-accent-soft: #241338;
+	--of-accent-text: #b9a0dc;
+}
+
+html.dark-mode body[data-of-accent="charcoal"] {
+	--of-accent: #a19f9d;
+	--of-accent-strong: #c8c6c4;
+	--of-accent-pressed: #797775;
+	--of-accent-light: #605e5c;
+	--of-accent-soft: #323130;
+	--of-accent-text: #d2d0ce;
+	--of-on-accent: #1b1a19;
+}

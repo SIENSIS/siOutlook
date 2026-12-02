@@ -1,0 +1,14 @@
+/*
+ * outlook_fluent — punt d'entrada dels estils (Roundcube 1.7.7, tema fill d'Elastic)
+ *
+ * Roundcube resol "/styles/styles.css" primer en aquest tema i després en l'Elastic,
+ * de manera que aquest fitxer substitueix l'enllaç de l'Elastic sense tocar cap plantilla:
+ * carrega l'Elastic sencer i, a sobre, els mòduls Fluent (CSS pur, sense LESS/SASS/Node).
+ */
+@import url("../../elastic/styles/styles.min.css");
+
+@import url("of-tokens.css");      /* variables :root (colors, radis, ombres, tipografia) */
+@import url("of-accent-map.css");  /* blau Elastic -> var(--of-accent) (generat) */
+@import url("of-base.css");        /* tipografia, icones, controls bàsics */
+@import url("of-topbar.css");      /* capçalera superior unificada */
+@import url("of-surfaces.css");    /* fons, targetes, rail d'aplicacions */

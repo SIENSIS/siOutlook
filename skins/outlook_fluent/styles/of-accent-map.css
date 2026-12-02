@@ -1,0 +1,91 @@
+/* outlook_fluent — mapa de color d'accent (GENERAT per tools/gen_accent_map.py a partir de
+ * skins/elastic/styles/styles.min.css de Roundcube 1.7.7). No editar a mà.
+ * Substitueix el blau d'Elastic (#37beff i derivats) per les variables --of-accent-*. */
+a{color:var(--of-accent)}
+a:hover{color:var(--of-accent-strong)}
+p.image-attachment{background-color:color-mix(in srgb, var(--of-accent) 5%, transparent)}
+.quota-widget .value{background-color:var(--of-accent)}
+.image-tools{background-color:color-mix(in srgb, var(--of-accent) 40%, transparent)}
+.image-tools a:focus,.image-tools a:hover{background-color:color-mix(in srgb, var(--of-accent) 50%, transparent)!important}
+.table-widget table.options-table tr.selected td{background-color:var(--of-accent-soft)}
+.floating-action-buttons a.button{background:var(--of-accent);box-shadow:0 0 5px 5px var(--of-accent-soft)}
+.btn:focus{box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 30%, transparent)}
+.btn-link{color:var(--of-accent)}
+.btn-primary{background:var(--of-accent);border-color:var(--of-accent)}
+.btn-primary:focus{background:var(--of-accent);border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 50%, transparent)}
+.btn-primary:hover{background:var(--of-accent);border-color:var(--of-accent)}
+.btn-primary.disabled,.btn-primary:disabled{background:var(--of-accent);border-color:var(--of-accent)}
+.btn-primary:not(:disabled):not(.disabled).active,.btn-primary:not(:disabled):not(.disabled):active{background:var(--of-accent);border-color:var(--of-accent)}
+.btn-primary:not(:disabled):not(.disabled).active:focus,.btn-primary:not(:disabled):not(.disabled):active:focus{box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 53%, transparent)}
+.ui-menu .ui-state-active{background-color:var(--of-accent)!important}
+.ui-dialog .ui-dialog-buttonpane .ui-dialog-buttonset a.btn-link:focus{background-color:color-mix(in srgb, var(--of-accent) 50%, transparent)}
+.ui-slider .ui-slider-range{background:var(--of-accent-soft)}
+.ui-slider .ui-slider-handle.ui-state-active{background:var(--of-accent);border-color:var(--of-accent-strong)}
+.ui-datepicker .ui-datepicker-days-cell-over a,.ui-datepicker .ui-datepicker-days-cell-over a.ui-state-default,.ui-datepicker .ui-state-highlight,.ui-datepicker.ui-widget-content .ui-state-highlight{background:var(--of-accent-soft);color:var(--of-accent)}
+.ui-datepicker a.ui-state-active{background:var(--of-accent)!important}
+html.layout-phone .popover-header,html.layout-small .popover-header{background-color:var(--of-accent-strong)}
+.popover .menu li a:not(.disabled):hover{background-color:var(--of-accent)}
+.popover .menu .dropbutton a.dropdown:hover{background-color:var(--of-accent)}
+@media screen and (min-width:481px){#taskmenu .action-buttons a{color:var(--of-accent)}}
+@media screen and (min-width:481px){#taskmenu .action-buttons a:hover{color:var(--of-accent)}}
+.ui.alert{background-color:color-mix(in srgb, var(--of-accent) 5%, transparent)}
+.ui.alert a:not(.btn){color:var(--of-accent)}
+.ui.alert.boxinformation{background-color:color-mix(in srgb, var(--of-accent) 20%, transparent)}
+#messagestack .alert-info.information{background-color:var(--of-accent)}
+.listing li.selected,.listing tr.selected td{background-color:var(--of-accent-soft)}
+html:not(.touch) .listing li>a:focus,html:not(.touch) .listing.focus tbody tr.focused>td:first-child,html:not(.touch) .listing.focus:not(.withselection) tbody tr.focused>td.selection+td{border-left:2px solid var(--of-accent-light)}
+.popupmenu .listing li>a:not(.disabled):hover{background-color:var(--of-accent)}
+.popupmenu .listing li.selected{background-color:var(--of-accent)}
+ul.treelist li.selected>a,ul.treelist li.selected>div>a{background-color:var(--of-accent-soft)}
+.folderlist li.mailbox .unreadcount{background:var(--of-accent)}
+.folderlist li.mailbox.recent>a{color:var(--of-accent-strong)}
+.folderlist li.mailbox.recent>a>.unreadcount{background:var(--of-accent)}
+.formcontent.raweditor .CodeMirror-focused{border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)}
+.input-group a:focus{background-color:color-mix(in srgb, var(--of-accent) 25%, transparent)}
+.multi-input>.content.focused{border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)}
+.recipient-input.focus{border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)}
+.tagedit-list[tabindex="-1"]{border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)}
+.form-control:focus{border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)}
+.input-group-text input:focus{border-color:var(--of-accent)!important}
+.custom-switch .custom-control-input:focus~.custom-control-label:before{box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)}
+.custom-switch .custom-control-input:focus:not(:checked)~.custom-control-label::before{border-color:var(--of-accent)}
+.custom-switch .custom-control-input:checked~.custom-control-label::before{border-color:var(--of-accent);background-color:var(--of-accent)}
+.custom-switch .custom-control-input:checked:disabled~.custom-control-label::before{border-color:var(--of-accent-light);background-color:var(--of-accent-light)}
+.custom-file-input:focus~.custom-file-label{border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)}
+div.tox.focused{border-color:var(--of-accent)!important;box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)!important}
+div.tox .tox-dialog .tox-dialog__body-nav-item--active{color:var(--of-accent)}
+div.tox .tox-dialog .tox-dialog__body-nav-item--active:hover{color:var(--of-accent-strong)}
+div.tox .tox-dialog__footer .tox-button{background:var(--of-accent);border-color:var(--of-accent)}
+div.tox .tox-dialog__footer .tox-button:focus{background:var(--of-accent);border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 50%, transparent)}
+div.tox .tox-dialog__footer .tox-button:hover{background:var(--of-accent);border-color:var(--of-accent)}
+div.tox .tox-dialog__footer .tox-button.disabled,div.tox .tox-dialog__footer .tox-button:disabled{background:var(--of-accent);border-color:var(--of-accent)}
+div.tox .tox-dialog__footer .tox-button:not(:disabled):not(.disabled).active,div.tox .tox-dialog__footer .tox-button:not(:disabled):not(.disabled):active{background:var(--of-accent);border-color:var(--of-accent)}
+div.tox .tox-dialog__footer .tox-button:not(:disabled):not(.disabled).active:focus,div.tox .tox-dialog__footer .tox-button:not(:disabled):not(.disabled):active:focus{box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 53%, transparent)}
+div.tox .tox-dialog__footer .tox-button:focus:not(:disabled){background:var(--of-accent);border-color:var(--of-accent)}
+div.tox .tox-color-input>input:focus,div.tox .tox-listboxfield .tox-listbox--select:focus,div.tox .tox-textarea:focus,div.tox .tox-textfield:focus{border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)}
+.image-selector .attachmentslist li:focus,.image-selector .attachmentslist li:hover{background:var(--of-accent-soft)}
+.googie_list li.googie_list_onhover{background-color:var(--of-accent)}
+.message-htmlpart blockquote,.message-part blockquote{color:var(--of-accent-strong);border-left:2px solid var(--of-accent-strong);border-right:2px solid var(--of-accent-strong)}
+html.dark-mode{scrollbar-color:var(--of-accent-strong) #4d6066}
+html.dark-mode:not(.touch) ::-webkit-scrollbar-thumb{background-color:var(--of-accent-strong)}
+html.dark-mode #messagestack .alert-info,html.dark-mode .ui.alert.boxinformation{background-color:var(--of-accent-strong)}
+html.dark-mode #taskmenu .action-buttons a{color:var(--of-accent)}
+html.dark-mode .listing li.selected,html.dark-mode .listing li.selected>a,html.dark-mode .listing li.selected>div>a,html.dark-mode .listing tr.selected td{color:var(--of-accent)}
+html.dark-mode .messagelist tr:not(.flagged):not(.deleted).selected td.subject a,html.dark-mode .messagelist tr:not(.flagged):not(.deleted).selected td.subject span.msgicon.status{color:var(--of-accent)}
+html.dark-mode .btn-primary{background-color:var(--of-accent-strong)}
+html.dark-mode .btn-primary:hover:not(:disabled){background-color:var(--of-accent-strong)}
+html.dark-mode .floating-action-buttons a.button{background:var(--of-accent-strong)}
+html.dark-mode .custom-file-label:focus:not(.is-invalid),html.dark-mode .form-control:focus:not(.is-invalid){border-color:var(--of-accent)}
+html.dark-mode .custom-switch .custom-control-input:checked~.custom-control-label::before{background-color:var(--of-accent-strong)}
+html.dark-mode .multi-input:not(.is-invalid)>.content.focused{border-color:var(--of-accent)}
+html.dark-mode .input-group a:focus{border-color:var(--of-accent);box-shadow:0 0 0 .2rem color-mix(in srgb, var(--of-accent) 25%, transparent)}
+html.dark-mode .recipient-input.focus{border-color:var(--of-accent)}
+html.dark-mode .formcontent.raweditor .CodeMirror-focused{border-color:var(--of-accent)}
+html.dark-mode .cm-s-default .cm-operator,html.dark-mode .cm-s-default .cm-variable-2{color:var(--of-accent-light)}
+html.dark-mode .tox .tox-dialog__footer .tox-button{background-color:var(--of-accent-strong)}
+html.dark-mode .tox .tox-dialog__footer .tox-button:focus:not(:disabled){background-color:var(--of-accent-strong)}
+html.dark-mode .tox .tox-dialog__footer .tox-button:hover:not(:disabled){background-color:var(--of-accent-strong)}
+html.dark-mode .tox .tox-dialog__body-nav-item--active{color:var(--of-accent)}
+html.dark-mode .tox .tox-collection__item--enabled{color:var(--of-accent)}
+html.dark-mode .message-part blockquote{border-color:var(--of-accent-light);color:var(--of-accent-light)}
+html.dark-mode .ui-datepicker .ui-state-highlight,html.dark-mode .ui-datepicker.ui-widget-content .ui-state-highlight{color:var(--of-accent)}
