@@ -7,7 +7,7 @@ Tema **`outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a **
 - Tema clar / fosc / automàtic, 5 colors d'accent (**taronja siensis** per defecte), 3 disposicions i 2 densitats.
 - Integrat amb archive, markasjunk, zipdownload, identity_switch, managesieve, contextmenu, show_additional_headers, authres_status, show_folder_size, attachment_reminder, newmail_notifier, twofactor_gauthenticator, emoticons i mailtrack.
 
-La versió final és sempre a la branca **`main`**. Versió actual: vegeu el fitxer [`VERSION`](VERSION).
+La versió final és sempre a la branca **`main`**. Versió actual: vegeu el fitxer [`VERSION`](VERSION); canvis de cada versió a [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
@@ -128,6 +128,7 @@ Manualment: `$config['skin'] = 'elastic';` i treu `'outlook_fluent_prefs'` de `$
 | Ruta | Contingut |
 |---|---|
 | `install.sh` | Script d'instal·lació / actualització / desinstal·lació. |
+| `CHANGELOG.md` | Canvis de cada versió. |
 | `VERSION` | Versió publicada (s'incrementa a cada canvi; l'script la compara amb la instal·lada per decidir si cal actualitzar). |
 | `skins/outlook_fluent/` | El tema (CSS pur + JS auxiliar; vegeu el seu `README.md`). |
 | `plugins/outlook_fluent_prefs/` | Plugin de preferències, previsualització del cos i compatibilitat amb identity_switch. |
