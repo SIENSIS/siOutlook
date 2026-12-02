@@ -510,6 +510,7 @@ body.of-has-isw #layout-sidebar > .header .of-sidebar-title {
 
 :root body #layout-sidebar > .header .of-isw-wrap {
 	position: relative;
+	box-sizing: border-box;
 	flex: 1 1 auto;
 	min-width: 0;
 	display: flex;
@@ -518,6 +519,7 @@ body.of-has-isw #layout-sidebar > .header .of-sidebar-title {
 }
 
 :root body #layout-sidebar > .header #identity_switch_menu {
+	box-sizing: border-box !important;
 	float: none;
 	position: relative;
 	top: auto;
@@ -647,7 +649,7 @@ html.dark-mode body #layout-sidebar > .header #identity_switch_menu {
 	padding-right: 64px !important;
 }
 
-:root body .of-isw-wrap .of-isw-local {
+:root body #identity_switch_menu .of-isw-local {
 	position: absolute;
 	right: 30px;
 	top: 50%;
@@ -658,7 +660,7 @@ html.dark-mode body #layout-sidebar > .header #identity_switch_menu {
 	pointer-events: none;
 }
 
-:root body .of-isw-wrap .of-isw-local[hidden] {
+:root body #identity_switch_menu .of-isw-local[hidden] {
 	display: none;
 }
 

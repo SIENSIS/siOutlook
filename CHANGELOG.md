@@ -11,6 +11,16 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.2.1 — 2026-12-02
+
+### Corregit
+- **identity_switch:** amb diversos comptes, el compte actiu no sempre es reconeixia (segons com el
+  plugin escriu el nom al botó) i els seus no llegits es comptaven dues vegades a la bombolla del total
+  (p. ex. 11 en lloc de 6). Ara el compte actiu es detecta per la posició que el mateix plugin indica
+  (`identity_switch_toggle_menu`), amb el nom com a alternativa.
+- El número de no llegits del compte actual queda sempre dins del selector (abans podia sortir fora de
+  la píndola).
+
 ## 1.2.0 — 2026-12-02
 
 ### Canviat

@@ -319,15 +319,29 @@
             fmt = function (n) {
                 return n > 999 ? '999+' : String(n);
             },
-            active_label = function () {
-                // primer node de text del botó = compte actiu
-                var node = menu[0].firstChild;
+            // Fila del compte actiu. Mètode principal: el plugin crida
+            // identity_switch_toggle_menu(<fila> * <alçada de fila>) i l'alçada és el line-height
+            // del desplegable. Alternativa: comparar amb el text del botó (primer text no buit).
+            active_index = function () {
+                var m = /identity_switch_toggle_menu\(\s*(\d+)\s*\)/.exec(menu.attr('onclick') || ''),
+                    size = parseInt(dropdown[0].style.lineHeight, 10);
 
-                while (node && node.nodeType != 3) {
-                    node = node.nextSibling;
+                if (m && size > 0 && parseInt(m[1], 10) % size === 0) {
+                    return parseInt(m[1], 10) / size;
                 }
 
-                return node ? $.trim(node.nodeValue) : '';
+                return -1;
+            },
+            active_label = function () {
+                var nodes = menu[0].childNodes;
+
+                for (var i = 0; i < nodes.length; i++) {
+                    if (nodes[i].nodeType == 3 && $.trim(nodes[i].nodeValue)) {
+                        return $.trim(nodes[i].nodeValue);
+                    }
+                }
+
+                return '';
             },
             current_unread = function () {
                 var counts = rcmail.env.unread_counts || {};
@@ -335,15 +349,27 @@
                 return parseInt(counts.INBOX, 10) || 0;
             },
             update = function () {
-                var active = active_label(),
+                var rows = dropdown.find('li'),
+                    idx = active_index(),
+                    active = active_label(),
                     mine = current_unread(),
                     others = 0,
                     parts = [];
 
-                dropdown.find('li').each(function () {
+                if (idx < 0 || idx >= rows.length) {
+                    idx = -1;
+                    rows.each(function (i) {
+                        if ($.trim($(this).find('a').clone().children().remove().end().text()) === active) {
+                            idx = i;
+                            return false;
+                        }
+                    });
+                }
+
+                rows.each(function (i) {
                     var n = parseInt($.trim($(this).find('.unseen').text()), 10) || 0,
                         label = $.trim($(this).find('a').clone().children().remove().end().text()),
-                        is_active = label === active;
+                        is_active = i === idx;
 
                     $(this).toggleClass('of-isw-active', is_active);
 
@@ -396,7 +422,10 @@
                 }
             };
 
-        menu.after(local, badge, voice); // dins de .of-isw-wrap
+        // El número del compte actual va DINS del botó (no pot quedar fora de la píndola);
+        // pointer-events:none perquè el clic arribi al botó del plugin.
+        menu.append(local);
+        menu.after(badge, voice); // dins de .of-isw-wrap
         rcmail.addEventListener('set-unread-count', refresh);
         refresh();
     }
