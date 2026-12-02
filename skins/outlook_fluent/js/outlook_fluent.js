@@ -42,9 +42,9 @@
      * aquests són el recurs quan el plugin no està actiu)
      * ------------------------------------------------------------------ */
     var TEXTS = {
-        ca: { menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença', newmail: 'Correu nou', folders: 'Carpetes' },
-        es: { menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia', newmail: 'Correo nuevo', folders: 'Carpetas' },
-        en: { menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance', newmail: 'New mail', folders: 'Folders' },
+        ca: { menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença', newmail: 'Correu nou', folders: 'Carpetes', otheraccounts: 'no llegits en altres comptes' },
+        es: { menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia', newmail: 'Correo nuevo', folders: 'Carpetas', otheraccounts: 'no leídos en otras cuentas' },
+        en: { menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance', newmail: 'New mail', folders: 'Folders', otheraccounts: 'unread in other accounts' },
     };
 
     function t(key) {
@@ -259,13 +259,16 @@
         }
 
         if (body.is('.task-mail')) {
-            var ident = $('#layout-sidebar > .header > #identity_switch_menu');
+            var isw = $('#layout-sidebar > .header > #identity_switch_menu').first();
 
-            if (!ident.length) {
-                ident = $('#layout-sidebar > .header > .header-title.username');
+            if (isw.length) {
+                // identity_switch: el selector es queda damunt de les carpetes (D-012)
+                body.addClass('of-has-isw');
+                isw.wrap('<span class="of-isw-wrap"></span>');
+            } else {
+                // Sense identity_switch, el nom d'usuari va a la capçalera superior
+                register_move($('#layout-sidebar > .header > .header-title.username').first(), end.find('.of-identity'));
             }
-
-            register_move(ident.first(), end.find('.of-identity'));
         }
 
         relocate();
@@ -275,12 +278,74 @@
             new MutationObserver(relocate).observe(html, { attributes: true, attributeFilter: ['class'] });
         }
 
-        // identity_switch: obre el desplegable alineat sota el botó
-        $(document).on('click', '#of-topbar #identity_switch_menu', function () {
-            var rect = this.getBoundingClientRect();
+        // identity_switch: el desplegable (position:fixed al plugin) s'obre just sota el selector,
+        // amb la seva amplada; el plugin el mostra/amaga en el mateix clic.
+        $(document).on('click', '#identity_switch_menu', function () {
+            var rect = this.getBoundingClientRect(),
+                width = Math.max(rect.width, 220);
 
-            $('#identity_switch_dropdown').css('right', Math.max(8, window.innerWidth - rect.right) + 'px');
+            $('#identity_switch_dropdown').css({
+                top: Math.round(rect.bottom + 4) + 'px',
+                left: Math.round(Math.min(rect.left, window.innerWidth - width - 8)) + 'px',
+                right: 'auto',
+                width: Math.round(width) + 'px',
+            });
         });
+
+        init_identity_unread();
+    }
+
+    /* ------------------------------------------------------------------ *
+     * identity_switch: total de no llegits dels ALTRES comptes al selector
+     * tancat (el detall per compte continua al desplegable del plugin).
+     * Llegeix els comptadors que el mateix plugin escriu a
+     * #identity_switch_unseen_<iid> i els segueix amb un MutationObserver.
+     * ------------------------------------------------------------------ */
+    function init_identity_unread() {
+        var menu = $('#identity_switch_menu'),
+            dropdown = $('#identity_switch_dropdown');
+
+        if (!menu.length || !dropdown.length || !window.MutationObserver) {
+            return;
+        }
+
+        var badge = $('<span class="of-isw-total" aria-live="polite" hidden>'),
+            active_label = function () {
+                // primer node de text del botó = compte actiu
+                var node = menu[0].firstChild;
+
+                while (node && node.nodeType != 3) {
+                    node = node.nextSibling;
+                }
+
+                return node ? $.trim(node.nodeValue) : '';
+            },
+            update = function () {
+                var active = active_label(),
+                    total = 0,
+                    accounts = 0;
+
+                dropdown.find('li').each(function () {
+                    var counter = $(this).find('.unseen'),
+                        n = parseInt($.trim(counter.text()), 10),
+                        label = $.trim($(this).find('a').clone().children().remove().end().text());
+
+                    $(this).toggleClass('of-isw-active', label === active);
+
+                    if (label !== active && n > 0) {
+                        total += n;
+                        accounts++;
+                    }
+                });
+
+                badge.prop('hidden', total === 0)
+                    .text(total > 999 ? '999+' : total)
+                    .attr('title', total ? total + ' · ' + accounts + ' ' + t('otheraccounts') : '');
+            };
+
+        badge.insertAfter(menu); // dins de .of-isw-wrap
+        new MutationObserver(update).observe(dropdown[0], { subtree: true, childList: true, characterData: true });
+        update();
     }
 
     function register_move(node, target) {
