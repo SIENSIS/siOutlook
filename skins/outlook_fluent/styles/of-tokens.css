@@ -4,7 +4,7 @@
  * Tots els mòduls fan servir NOMÉS aquestes variables. Els atributs data-* del <body>
  * (els aplica js/outlook_fluent.js i el plugin outlook_fluent_prefs) seleccionen variants:
  *   data-of-theme   = light | dark | auto   (l'aparença real la marca html.dark-mode, com a l'Elastic)
- *   data-of-accent  = blue | green | purple | charcoal
+ *   data-of-accent  = orange | blue | green | purple | charcoal   (orange = taronja siensis, per defecte; D-010)
  *   data-of-layout  = three | bottom | focus
  *   data-of-density = comfortable | compact
  */
@@ -66,13 +66,15 @@
 	--of-rail-w: 68px;
 	--of-ribbon-h: 44px;
 
-	/* Accent per defecte: Blau Outlook */
-	--of-accent: #0f6cbd;
-	--of-accent-strong: #115ea3;
-	--of-accent-pressed: #0c3b5e;
-	--of-accent-light: #96c6fa;
-	--of-accent-soft: #ebf3fc;
-	--of-accent-text: #0f6cbd;
+	/* Accent per defecte: Taronja siensis (D-010). Botons i barres en #C25400 (contrast 4,6:1 amb
+	   text blanc); el taronja del logo #FE932E es fa servir als indicadors i detalls. */
+	--of-accent: #c25400;
+	--of-accent-strong: #a34700;
+	--of-accent-pressed: #7a3500;
+	--of-accent-light: #ffc48f;
+	--of-accent-soft: #fff4ea;
+	--of-accent-text: #b04c00;
+	--of-accent-indicator: #fe932e;
 	--of-on-accent: #ffffff;
 
 	/* Avatars (paleta Fluent de "persona") */
@@ -88,7 +90,33 @@
 	color-scheme: light;
 }
 
+/* Indicadors (barra de no llegit, element actiu, quota): per defecte, el mateix color d'accent */
+body {
+	--of-accent-indicator: var(--of-accent);
+}
+
 /* Accents (mode clar) */
+body[data-of-accent="orange"] {
+	--of-accent: #c25400;
+	--of-accent-strong: #a34700;
+	--of-accent-pressed: #7a3500;
+	--of-accent-light: #ffc48f;
+	--of-accent-soft: #fff4ea;
+	--of-accent-text: #b04c00;
+	--of-accent-indicator: #fe932e;
+	--of-on-accent: #ffffff;
+}
+
+body[data-of-accent="blue"] {
+	--of-accent: #0f6cbd;
+	--of-accent-strong: #115ea3;
+	--of-accent-pressed: #0c3b5e;
+	--of-accent-light: #96c6fa;
+	--of-accent-soft: #ebf3fc;
+	--of-accent-text: #0f6cbd;
+	--of-on-accent: #ffffff;
+}
+
 body[data-of-accent="green"] {
 	--of-accent: #107c10;
 	--of-accent-strong: #0e700e;
@@ -165,6 +193,27 @@ html.dark-mode {
 	--of-avatar-8: #d1d1d1; --of-avatar-8-bg: #424242;
 
 	color-scheme: dark;
+}
+
+html.dark-mode body[data-of-accent="blue"] {
+	--of-accent: #2886de;
+	--of-accent-strong: #479ef5;
+	--of-accent-pressed: #0f548c;
+	--of-accent-light: #115ea3;
+	--of-accent-soft: #082338;
+	--of-accent-text: #479ef5;
+	--of-on-accent: #ffffff;
+}
+
+html.dark-mode body[data-of-accent="orange"] {
+	--of-accent: #fe932e;
+	--of-accent-strong: #ffa552;
+	--of-accent-pressed: #c25400;
+	--of-accent-light: #8a4a10;
+	--of-accent-soft: #3a2412;
+	--of-accent-text: #ffa552;
+	--of-accent-indicator: #fe932e;
+	--of-on-accent: #1b1a19;
 }
 
 html.dark-mode body[data-of-accent="green"] {

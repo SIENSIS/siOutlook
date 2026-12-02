@@ -117,6 +117,7 @@
 	justify-content: center;
 }
 
+#of-quickpanel .of-qp-accent-orange .of-qp-dot { background: #fe932e; }
 #of-quickpanel .of-qp-accent-blue .of-qp-dot { background: #0f6cbd; }
 #of-quickpanel .of-qp-accent-green .of-qp-dot { background: #107c10; }
 #of-quickpanel .of-qp-accent-purple .of-qp-dot { background: #5c2d91; }

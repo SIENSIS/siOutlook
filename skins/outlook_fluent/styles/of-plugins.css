@@ -312,7 +312,7 @@ html.layout-large body.action-compose #layout > #layout-sidebar.sidebar-right {
 
 :root body .quota-widget .bar .value {
 	border-radius: var(--of-radius-pill);
-	background: var(--of-accent);
+	background: var(--of-accent-indicator);
 }
 
 :root body #layout-sidebar > .footer a.of-foldersize {

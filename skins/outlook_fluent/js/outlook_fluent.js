@@ -9,7 +9,7 @@
  *
  * Preferències (vegeu també el plugin outlook_fluent_prefs):
  *   theme   : light | dark | auto
- *   accent  : blue | green | purple | charcoal
+ *   accent  : orange | blue | green | purple | charcoal   (orange = taronja siensis, per defecte)
  *   layout  : three | bottom | focus
  *   density : comfortable | compact
  *
@@ -25,10 +25,10 @@
     var rcmail = window.rcmail,
         html = document.documentElement,
         STORE_KEY = 'outlook_fluent.prefs',
-        DEFAULTS = { theme: 'auto', accent: 'blue', layout: 'three', density: 'comfortable' },
+        DEFAULTS = { theme: 'auto', accent: 'orange', layout: 'three', density: 'comfortable' },
         VALID = {
             theme: ['light', 'dark', 'auto'],
-            accent: ['blue', 'green', 'purple', 'charcoal'],
+            accent: ['orange', 'blue', 'green', 'purple', 'charcoal'],
             layout: ['three', 'bottom', 'focus'],
             density: ['comfortable', 'compact'],
         },
@@ -448,21 +448,21 @@
         ca: {
             appearance: 'Aparença', allsettings: 'Totes les opcions',
             theme: 'Tema de color', theme_light: 'Clar', theme_dark: 'Fosc', theme_auto: 'Automàtic (sistema)',
-            accent: 'Color d\'accent', accent_blue: 'Blau Outlook', accent_green: 'Verd', accent_purple: 'Lila', accent_charcoal: 'Carbó',
+            accent: 'Color d\'accent', accent_orange: 'Taronja siensis', accent_blue: 'Blau Outlook', accent_green: 'Verd', accent_purple: 'Lila', accent_charcoal: 'Carbó',
             layout: 'Disposició', layout_three: '3 columnes clàssiques', layout_bottom: 'Panell de lectura inferior', layout_focus: 'Vista enfocada / compacta',
             density: 'Densitat de la llista', density_comfortable: 'Còmoda (amb previsualització)', density_compact: 'Compacta',
         },
         es: {
             appearance: 'Apariencia', allsettings: 'Todas las opciones',
             theme: 'Tema de color', theme_light: 'Claro', theme_dark: 'Oscuro', theme_auto: 'Automático (sistema)',
-            accent: 'Color de acento', accent_blue: 'Azul Outlook', accent_green: 'Verde', accent_purple: 'Lila', accent_charcoal: 'Carbón',
+            accent: 'Color de acento', accent_orange: 'Naranja siensis', accent_blue: 'Azul Outlook', accent_green: 'Verde', accent_purple: 'Lila', accent_charcoal: 'Carbón',
             layout: 'Disposición', layout_three: '3 columnas clásicas', layout_bottom: 'Panel de lectura inferior', layout_focus: 'Vista enfocada / compacta',
             density: 'Densidad de la lista', density_comfortable: 'Cómoda (con vista previa)', density_compact: 'Compacta',
         },
         en: {
             appearance: 'Appearance', allsettings: 'All settings',
             theme: 'Color theme', theme_light: 'Light', theme_dark: 'Dark', theme_auto: 'Automatic (system)',
-            accent: 'Accent color', accent_blue: 'Outlook blue', accent_green: 'Green', accent_purple: 'Purple', accent_charcoal: 'Charcoal',
+            accent: 'Accent color', accent_orange: 'siensis orange', accent_blue: 'Outlook blue', accent_green: 'Green', accent_purple: 'Purple', accent_charcoal: 'Charcoal',
             layout: 'Layout', layout_three: 'Classic 3 columns', layout_bottom: 'Reading pane at the bottom', layout_focus: 'Focused / compact view',
             density: 'List density', density_comfortable: 'Comfortable (with preview)', density_compact: 'Compact',
         },

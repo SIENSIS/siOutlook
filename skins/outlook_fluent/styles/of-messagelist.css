@@ -57,11 +57,11 @@
 
 /* No llegit: barra vertical d'accent a l'esquerra + jerarquia tipogràfica */
 :root body #messagelist tbody tr.unread td.subject {
-	box-shadow: inset 3px 0 0 0 var(--of-accent);
+	box-shadow: inset 3px 0 0 0 var(--of-accent-indicator);
 }
 
 :root body #messagelist tbody tr.unread.focused td.subject {
-	box-shadow: inset 3px 0 0 0 var(--of-accent), inset 0 0 0 1px var(--of-accent-light);
+	box-shadow: inset 3px 0 0 0 var(--of-accent-indicator), inset 0 0 0 1px var(--of-accent-light);
 }
 
 :root body #messagelist tbody tr.unread td.subject span.fromto {
