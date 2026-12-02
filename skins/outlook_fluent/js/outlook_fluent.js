@@ -442,6 +442,186 @@
     }
 
     /* ------------------------------------------------------------------ *
+     * Panell ràpid d'aparença (capçalera)
+     * ------------------------------------------------------------------ */
+    var QUICK_TEXTS = {
+        ca: {
+            appearance: 'Aparença', allsettings: 'Totes les opcions',
+            theme: 'Tema de color', theme_light: 'Clar', theme_dark: 'Fosc', theme_auto: 'Automàtic (sistema)',
+            accent: 'Color d\'accent', accent_blue: 'Blau Outlook', accent_green: 'Verd', accent_purple: 'Lila', accent_charcoal: 'Carbó',
+            layout: 'Disposició', layout_three: '3 columnes clàssiques', layout_bottom: 'Panell de lectura inferior', layout_focus: 'Vista enfocada / compacta',
+            density: 'Densitat de la llista', density_comfortable: 'Còmoda (amb previsualització)', density_compact: 'Compacta',
+        },
+        es: {
+            appearance: 'Apariencia', allsettings: 'Todas las opciones',
+            theme: 'Tema de color', theme_light: 'Claro', theme_dark: 'Oscuro', theme_auto: 'Automático (sistema)',
+            accent: 'Color de acento', accent_blue: 'Azul Outlook', accent_green: 'Verde', accent_purple: 'Lila', accent_charcoal: 'Carbón',
+            layout: 'Disposición', layout_three: '3 columnas clásicas', layout_bottom: 'Panel de lectura inferior', layout_focus: 'Vista enfocada / compacta',
+            density: 'Densidad de la lista', density_comfortable: 'Cómoda (con vista previa)', density_compact: 'Compacta',
+        },
+        en: {
+            appearance: 'Appearance', allsettings: 'All settings',
+            theme: 'Color theme', theme_light: 'Light', theme_dark: 'Dark', theme_auto: 'Automatic (system)',
+            accent: 'Accent color', accent_blue: 'Outlook blue', accent_green: 'Green', accent_purple: 'Purple', accent_charcoal: 'Charcoal',
+            layout: 'Layout', layout_three: 'Classic 3 columns', layout_bottom: 'Reading pane at the bottom', layout_focus: 'Focused / compact view',
+            density: 'List density', density_comfortable: 'Comfortable (with preview)', density_compact: 'Compact',
+        },
+    };
+
+    function qt(key) {
+        var txt = rcmail.labels && rcmail.labels['outlook_fluent_prefs.' + key];
+
+        if (txt) {
+            return txt;
+        }
+
+        var lang = String(rcmail.env.locale || 'en').substr(0, 2);
+
+        return (QUICK_TEXTS[lang] || QUICK_TEXTS.en)[key] || key;
+    }
+
+    function build_quickpanel() {
+        var end = $('#of-topbar .of-topbar-end');
+
+        if (!end.length) {
+            return;
+        }
+
+        var btn = $('<button type="button" class="of-tbtn of-quick" aria-haspopup="dialog" aria-expanded="false" aria-controls="of-quickpanel">')
+                .attr('title', qt('appearance'))
+                .append($('<span class="inner">').text(qt('appearance'))),
+            panel = $('<div id="of-quickpanel" role="dialog" aria-modal="false" hidden>')
+                .attr('aria-label', qt('appearance')),
+            groups = [
+                { key: 'theme', type: 'segmented' },
+                { key: 'accent', type: 'swatch' },
+                { key: 'layout', type: 'cards' },
+                { key: 'density', type: 'segmented' },
+            ];
+
+        $('<div class="of-qp-title">').text(qt('appearance')).appendTo(panel);
+
+        $.each(groups, function (i, g) {
+            var group = $('<div class="of-qp-group" role="radiogroup">').addClass('of-qp-' + g.type),
+                label_id = 'of-qp-label-' + g.key;
+
+            $('<div class="of-qp-label">').attr('id', label_id).text(qt(g.key)).appendTo(panel);
+            group.attr('aria-labelledby', label_id);
+
+            $.each(VALID[g.key], function (j, value) {
+                var opt = $('<button type="button" role="radio" class="of-qp-opt">')
+                    .attr({ 'data-key': g.key, 'data-value': value, title: qt(g.key + '_' + value) })
+                    .addClass('of-qp-' + g.key + '-' + value);
+
+                if (g.type == 'swatch') {
+                    opt.append($('<span class="of-qp-dot" aria-hidden="true">'))
+                        .append($('<span class="inner">').text(qt(g.key + '_' + value)));
+                } else if (g.type == 'cards') {
+                    opt.append($('<span class="of-qp-mini" aria-hidden="true"><i></i><i></i><i></i></span>'))
+                        .append($('<span class="of-qp-text">').text(qt(g.key + '_' + value)));
+                } else {
+                    opt.text(qt(g.key + '_' + value));
+                }
+
+                group.append(opt);
+            });
+
+            panel.append(group);
+        });
+
+        $('<a class="of-qp-more">')
+            .attr('href', task_url('settings') + '&_action=preferences')
+            .text(qt('allsettings'))
+            .on('click', function (e) {
+                close();
+                rcmail.command('preferences', '', this, e);
+                return false;
+            })
+            .appendTo(panel);
+
+        var sync = function () {
+            panel.find('.of-qp-opt').each(function () {
+                var on = prefs[$(this).data('key')] == $(this).data('value');
+
+                $(this).attr({ 'aria-checked': on ? 'true' : 'false', tabindex: on ? 0 : -1 }).toggleClass('selected', on);
+            });
+        };
+
+        var open = function () {
+            sync();
+            panel.prop('hidden', false);
+            btn.attr('aria-expanded', 'true');
+            panel.find('.of-qp-opt.selected').first().focus();
+        };
+
+        var close = function (refocus) {
+            if (panel.prop('hidden')) {
+                return;
+            }
+
+            panel.prop('hidden', true);
+            btn.attr('aria-expanded', 'false');
+
+            if (refocus) {
+                btn.focus();
+            }
+        };
+
+        btn.on('click', function (e) {
+            e.stopPropagation();
+
+            if (panel.prop('hidden')) {
+                open();
+            } else {
+                close();
+            }
+        });
+
+        panel.on('click', '.of-qp-opt', function () {
+            save($(this).data('key'), String($(this).data('value')));
+            sync();
+            $(this).focus();
+        });
+
+        // Navegació amb fletxes dins de cada grup (patró radiogroup)
+        panel.on('keydown', '.of-qp-opt', function (e) {
+            var opts = $(this).closest('.of-qp-group').find('.of-qp-opt'),
+                idx = opts.index(this),
+                next = null;
+
+            if (e.key == 'ArrowRight' || e.key == 'ArrowDown') {
+                next = opts.eq((idx + 1) % opts.length);
+            } else if (e.key == 'ArrowLeft' || e.key == 'ArrowUp') {
+                next = opts.eq((idx - 1 + opts.length) % opts.length);
+            }
+
+            if (next) {
+                next.click();
+                e.preventDefault();
+            }
+        });
+
+        $(document).on('keydown', function (e) {
+            if (e.key == 'Escape') {
+                close(true);
+            }
+        }).on('click', function (e) {
+            if (!$(e.target).closest('#of-quickpanel').length) {
+                close();
+            }
+        });
+
+        // Clic dins d'un iframe (previsualització) també tanca el panell
+        $(window).on('blur', function () {
+            close();
+        });
+
+        btn.insertBefore(end.children('.of-settings'));
+        panel.appendTo(document.body);
+        $(document).on('outlook_fluent:apply', sync);
+    }
+
+    /* ------------------------------------------------------------------ *
      * Vista enfocada: botó hamburguesa
      * ------------------------------------------------------------------ */
     var COLLAPSE_KEY = 'outlook_fluent.sidebar_collapsed';
@@ -519,6 +699,7 @@
         }
 
         build_ribbon();
+        build_quickpanel();
         init_messagelist();
         init_hamburger();
 
