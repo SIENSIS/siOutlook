@@ -1,0 +1,328 @@
+/*
+ * outlook_fluent — superfícies: fons, targetes arrodonides, rail d'aplicacions i carpetes
+ *
+ * En pantalles grans i mitjanes (html.layout-large / html.layout-normal) cada panell
+ * (#layout-sidebar, #layout-list, #layout-content) és una targeta sobre el fons gris.
+ * En pantalles petites i mòbils es manté el comportament d'una sola columna de l'Elastic.
+ */
+
+/* --- Fons general -------------------------------------------------------------- */
+:root body #layout {
+	background-color: var(--of-bg);
+}
+
+html.iframe body,
+:root html.iframe body {
+	background-color: var(--of-surface);
+}
+
+/* --- Rail d'aplicacions (#layout-menu) ---------------------------------------- */
+:root body #layout-menu {
+	background-color: var(--of-bg);
+	border: 0;
+}
+
+:root body #layout-menu .popover-header {
+	background-color: var(--of-bg) !important;
+}
+
+/* Amb la capçalera superior el logo ja hi és: s'amaga del rail */
+html:not(.layout-phone) body.of-has-topbar #layout-menu .popover-header {
+	display: none;
+}
+
+html:not(.layout-phone) body #taskmenu a {
+	color: var(--of-text-2);
+	background: transparent;
+	border-radius: var(--of-radius-m);
+	margin: 2px auto;
+	position: relative;
+	font-size: var(--of-font-size-100);
+	transition: background-color .1s, color .1s;
+}
+
+html.layout-large body #taskmenu a {
+	width: calc(100% - 12px);
+	padding: .55rem 0 .45rem;
+}
+
+html:not(.layout-phone) body #taskmenu a:before {
+	font-size: 1.15rem;
+	margin-bottom: .15rem;
+}
+
+html:not(.layout-phone) body #taskmenu a:hover,
+html:not(.layout-phone) body #taskmenu a:focus {
+	color: var(--of-text);
+	background: var(--of-surface-pressed);
+}
+
+html:not(.layout-phone) body #taskmenu a.selected,
+html:not(.layout-phone) body #taskmenu a.selected:hover {
+	color: var(--of-accent-text);
+	background: var(--of-surface);
+	box-shadow: var(--of-shadow-2);
+	font-weight: var(--of-weight-semibold);
+}
+
+/* Indicador vertical d'element actiu (estil Outlook) */
+html:not(.layout-phone) body #taskmenu a.selected:after {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 30%;
+	bottom: 30%;
+	width: 3px;
+	border-radius: 0 3px 3px 0;
+	background: var(--of-accent);
+}
+
+html:not(.layout-phone) body #taskmenu .special-buttons {
+	background-color: var(--of-bg);
+}
+
+html:not(.layout-phone) body #taskmenu a.logout,
+html:not(.layout-phone) body #taskmenu a.logout:hover {
+	color: var(--of-danger) !important;
+}
+
+/* Botó "Correu nou" del rail: botó primari */
+html:not(.layout-phone) body #taskmenu .action-buttons a.compose {
+	color: var(--of-on-accent);
+	background: var(--of-accent);
+	box-shadow: var(--of-shadow-4);
+	margin-top: 8px;
+	margin-bottom: 8px;
+}
+
+html:not(.layout-phone) body #taskmenu .action-buttons a.compose:hover {
+	color: var(--of-on-accent);
+	background: var(--of-accent-strong);
+}
+
+html:not(.layout-phone) body #taskmenu .action-buttons a.compose.selected:after {
+	display: none;
+}
+
+/* --- Panells com a targetes ---------------------------------------------------- */
+html.layout-large body #layout,
+html.layout-normal body #layout {
+	gap: var(--of-gap);
+	padding: 0 var(--of-gap) var(--of-gap) 0;
+}
+
+html.layout-large body #layout > #layout-sidebar,
+html.layout-large body #layout > #layout-list,
+html.layout-large body #layout > #layout-content,
+html.layout-normal body #layout > #layout-sidebar,
+html.layout-normal body #layout > #layout-list,
+html.layout-normal body #layout > #layout-content {
+	background-color: var(--of-surface);
+	border: 0;
+	border-radius: var(--of-radius-l);
+	box-shadow: var(--of-shadow-4);
+	overflow: hidden;
+}
+
+/* Taules i llistes dins de les targetes */
+:root body #layout > div > .header,
+:root body #layout > div > .footer {
+	background-color: var(--of-surface);
+	color: var(--of-text);
+	border-color: var(--of-divider);
+}
+
+:root body #layout > div > .header .header-title {
+	font-weight: var(--of-weight-semibold);
+	font-size: var(--of-font-size-400);
+	color: var(--of-text);
+}
+
+:root body #layout > div > .header a.button,
+:root body #layout > div > .header .toolbar a {
+	color: var(--of-text-2);
+}
+
+:root body .listing,
+:root body table.listing,
+:root body ul.listing {
+	background-color: transparent;
+}
+
+:root body .listing li,
+:root body table.listing tr td,
+:root body table.records-table tr td {
+	border-color: var(--of-divider);
+	color: var(--of-text);
+}
+
+/* Separador del redimensionador de columnes de l'Elastic: invisible fins al hover */
+:root body .column-resizer {
+	background: transparent;
+	border: 0;
+}
+
+:root body .column-resizer:hover,
+:root body .column-resizer.active {
+	background: var(--of-accent-light);
+}
+
+/* --- Panell de carpetes -------------------------------------------------------- */
+:root body #layout-sidebar .header .header-title.username {
+	color: var(--of-text-2);
+	font-size: var(--of-font-size-300);
+}
+
+:root body #layout-sidebar .treelist li,
+:root body #layout-sidebar .listing li {
+	border: 0;
+	background: transparent;
+}
+
+:root body #layout-sidebar ul.treelist li a,
+:root body #layout-sidebar ul.listing li a {
+	color: var(--of-text);
+	border-radius: var(--of-radius-s);
+	margin: 1px 8px;
+	position: relative;
+	line-height: 2.25rem;
+}
+
+:root body #layout-sidebar ul.treelist li > div.treetoggle {
+	margin-left: 4px;
+}
+
+:root body #layout-sidebar ul.treelist li a:hover,
+:root body #layout-sidebar ul.listing li a:hover {
+	background-color: var(--of-surface-hover);
+}
+
+:root body #layout-sidebar ul.treelist li.selected > a,
+:root body #layout-sidebar ul.listing li.selected > a {
+	background-color: var(--of-accent-soft);
+	color: var(--of-text);
+	font-weight: var(--of-weight-semibold);
+}
+
+:root body #layout-sidebar ul.treelist li.selected > a:before,
+:root body #layout-sidebar ul.listing li.selected > a:before {
+	color: var(--of-accent-text);
+}
+
+:root body #layout-sidebar ul.treelist li.selected > a:after {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 25%;
+	bottom: 25%;
+	width: 3px;
+	border-radius: 0 3px 3px 0;
+	background: var(--of-accent);
+}
+
+:root body #layout-sidebar ul.treelist li a:before {
+	color: var(--of-text-2);
+}
+
+/* Comptadors de no llegits: text d'accent (com Outlook) en lloc de bombolla */
+:root body #layout-sidebar .listing li .unreadcount,
+:root body #layout-sidebar .treelist li .unreadcount {
+	background: transparent;
+	color: var(--of-accent-text);
+	font-weight: var(--of-weight-semibold);
+	font-size: var(--of-font-size-200);
+	border-radius: var(--of-radius-pill);
+	padding: 0 .4em;
+	min-width: 0;
+}
+
+:root body #layout-sidebar .listing li.selected .unreadcount,
+:root body #layout-sidebar .treelist li.selected .unreadcount {
+	background: transparent;
+	color: var(--of-accent-text);
+}
+
+:root body #layout-sidebar .listing li.unread > a,
+:root body #layout-sidebar .treelist li.unread > a {
+	font-weight: var(--of-weight-semibold);
+}
+
+/* Peu del panell de carpetes (quota, show_folder_size...) */
+:root body #layout-sidebar > .footer {
+	background-color: var(--of-surface);
+	border-top: 1px solid var(--of-divider);
+	color: var(--of-text-3);
+	font-weight: var(--of-weight-regular);
+	padding: 0 12px;
+}
+
+/* --- Contingut ------------------------------------------------------------------ */
+:root body #layout-content,
+:root body #layout-content > .content,
+:root body #layout-content .iframe-wrapper {
+	background-color: var(--of-surface);
+}
+
+/* Pàgina en blanc de previsualització (watermark) més discreta */
+:root body #layout-content .iframe-wrapper iframe {
+	background-color: var(--of-surface);
+}
+
+/* Botons inferiors del rail (mode fosc, quant a, sortir): amplada del rail */
+html:not(.layout-phone) body #layout-menu {
+	position: relative;
+}
+
+html:not(.layout-phone) body #taskmenu .special-buttons {
+	left: 0;
+	right: 0;
+	padding-bottom: 4px;
+}
+
+html:not(.layout-phone) body #taskmenu .special-buttons a {
+	width: calc(100% - 12px);
+	background: transparent;
+}
+
+/* --- Pantalla d'inici de sessió: targeta centrada ------------------------------ */
+html:not(.layout-phone) body.task-login #layout {
+	padding: var(--of-gap);
+	align-items: center;
+	justify-content: center;
+}
+
+html:not(.layout-phone) body.task-login #layout > #layout-content {
+	flex: 0 1 auto;
+	width: min(440px, 100%);
+	height: auto;
+	max-height: 100%;
+	padding: 40px 36px 28px;
+	border-radius: var(--of-radius-l);
+	box-shadow: var(--of-shadow-16);
+	background: var(--of-surface);
+}
+
+:root body.task-login #layout-content #logo {
+	max-height: 96px;
+	margin-bottom: 8px;
+}
+
+:root body.task-login #layout-content #login-form .formbuttons .btn,
+:root body.task-login #layout-content #rcmloginsubmit {
+	text-transform: none;
+	font-size: var(--of-font-size-300);
+	height: 40px;
+	border-radius: var(--of-radius-s);
+}
+
+/* L'Elastic desplaça logo i formulari amb top:16vh/20vh; dins la targeta no cal */
+html:not(.layout-phone) body.task-login #logo,
+html:not(.layout-phone) body.task-login #login-form {
+	top: 0;
+}
+
+html:not(.layout-phone) body.task-login #login-form {
+	width: 100%;
+	max-width: 360px;
+	margin-top: 24px;
+}
