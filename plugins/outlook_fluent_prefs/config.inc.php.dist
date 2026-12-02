@@ -1,0 +1,20 @@
+<?php
+
+// Valors per defecte de l'aparença per als usuaris que encara no l'han canviada.
+// theme: auto | light | dark — accent: blue | green | purple | charcoal
+// layout: three | bottom | focus — density: comfortable | compact
+$config['outlook_fluent_defaults'] = [
+    'theme' => 'auto',
+    'accent' => 'blue',
+    'layout' => 'three',
+    'density' => 'comfortable',
+];
+
+// Fragment del cos a la densitat còmoda (requereix IMAP PREVIEW o SNIPPET=FUZZY, p. ex. Dovecot >= 2.3)
+$config['outlook_fluent_previews'] = true;
+
+// Longitud màxima del fragment (caràcters)
+$config['outlook_fluent_preview_length'] = 160;
+
+// Per bloquejar una opció a tots els usuaris, afegiu-la a dont_override a config/config.inc.php:
+// $config['dont_override'] = ['outlook_fluent_layout'];

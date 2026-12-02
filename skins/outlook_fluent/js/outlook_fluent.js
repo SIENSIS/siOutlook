@@ -42,9 +42,9 @@
      * aquests són el recurs quan el plugin no està actiu)
      * ------------------------------------------------------------------ */
     var TEXTS = {
-        ca: { menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença' },
-        es: { menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia' },
-        en: { menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance' },
+        ca: { menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença', newmail: 'Correu nou', folders: 'Carpetes' },
+        es: { menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia', newmail: 'Correo nuevo', folders: 'Carpetas' },
+        en: { menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance', newmail: 'New mail', folders: 'Folders' },
     };
 
     function t(key) {
@@ -308,6 +308,190 @@
     }
 
     /* ------------------------------------------------------------------ *
+     * Ribbon (barra d'ordres) a la vista de correu
+     * ------------------------------------------------------------------ */
+    function build_ribbon() {
+        var body = $(document.body),
+            header = $('#layout-content > .header');
+
+        var toolbar = header.children('.toolbar').first(); // l'Elastic converteix #mailtoolbar en ul#toolbar-menu
+
+        if (is_frame || !body.is('.task-mail.action-none') || !toolbar.length) {
+            return;
+        }
+
+        $('<a class="of-newmail" href="#" role="button">')
+            .attr('title', rcmail.gettext('writenewmessage'))
+            .append($('<span class="inner">').text(t('newmail')))
+            .on('click', function (e) {
+                return rcmail.command('compose', '', this, e);
+            })
+            .insertBefore(toolbar);
+
+        $('<span class="of-sep" aria-hidden="true">').insertBefore(toolbar);
+
+        body.addClass('of-ribbon');
+
+        // Títol del panell de carpetes (el nom d'usuari ha anat a la capçalera)
+        $('<span class="of-sidebar-title">').text(t('folders'))
+            .prependTo('#layout-sidebar > .header');
+
+        // Títol de la llista: nom de la carpeta actual
+        var list_title = function () {
+            var link = $('#mailboxlist li.mailbox.selected > a').first(),
+                name = link.length ? link.clone().children().remove().end().text() : '';
+
+            $('#layout-list > .header > .header-title').text($.trim(name));
+        };
+
+        rcmail.addEventListener('listupdate', list_title);
+        list_title();
+    }
+
+    /* ------------------------------------------------------------------ *
+     * Llista de missatges: avatars d'inicials i fragment del cos
+     * ------------------------------------------------------------------ */
+    var previews = {};
+
+    function initials(name) {
+        var words = $.trim(String(name || '').replace(/["'<>()\[\]]/g, ' ').replace(/@.*$/, ''))
+            .split(/[\s._-]+/)
+            .filter(function (w) {
+                return w && /[0-9A-Za-zÀ-ÿ]/.test(w);
+            });
+
+        if (!words.length) {
+            return '?';
+        }
+
+        var first = words[0].charAt(0),
+            last = words.length > 1 ? words[words.length - 1].charAt(0) : (words[0].charAt(1) || '');
+
+        return (first + last).toUpperCase();
+    }
+
+    function color_index(str) {
+        var hash = 0;
+
+        str = String(str || '').toLowerCase();
+
+        for (var i = 0; i < str.length; i++) {
+            hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+        }
+
+        return (Math.abs(hash) % 8) + 1;
+    }
+
+    function decorate_row(tr, uid) {
+        var cell = $('td.subject', tr);
+
+        if (!cell.length) {
+            return;
+        }
+
+        if (!cell.children('.of-avatar').length) {
+            var adr = $('span.fromto .adr', cell).first(),
+                contact = adr.find('[title]').first(),
+                name = $.trim(adr.text() || $('span.fromto', cell).text()),
+                email = contact.attr('title') || name;
+
+            $('<span class="of-avatar" aria-hidden="true">')
+                .attr('data-of-c', color_index(email))
+                .text(initials(name))
+                .prependTo(cell);
+        }
+
+        if (!cell.children('.of-preview').length) {
+            $('<span class="of-preview">').appendTo(cell);
+        }
+
+        if (uid && previews[uid] !== undefined) {
+            cell.children('.of-preview').text(previews[uid]);
+        }
+    }
+
+    function init_messagelist() {
+        if (is_frame || !rcmail.message_list) {
+            return;
+        }
+
+        rcmail.addEventListener('insertrow', function (e) {
+            if (e.row && e.row.obj) {
+                decorate_row(e.row.obj, e.uid);
+            }
+        });
+
+        // Fragments del cos (D-007): els envia el plugin outlook_fluent_prefs amb cada llistat
+        rcmail.addEventListener('plugin.outlook_fluent_previews', function (data) {
+            $.extend(previews, data || {});
+
+            $.each(data || {}, function (uid, text) {
+                var row = rcmail.message_list.rows[uid];
+
+                if (row && row.obj) {
+                    decorate_row(row.obj, uid);
+                }
+            });
+        });
+
+        $.each(rcmail.message_list.rows || {}, function (uid, row) {
+            if (row && row.obj) {
+                decorate_row(row.obj, uid);
+            }
+        });
+    }
+
+    /* ------------------------------------------------------------------ *
+     * Vista enfocada: botó hamburguesa
+     * ------------------------------------------------------------------ */
+    var COLLAPSE_KEY = 'outlook_fluent.sidebar_collapsed';
+
+    function init_hamburger() {
+        var body = $(document.body),
+            btn = $('#of-topbar .of-hamburger'),
+            collapsed;
+
+        if (!btn.length) {
+            return;
+        }
+
+        try {
+            collapsed = window.localStorage.getItem(COLLAPSE_KEY);
+        } catch (e) { /* ignore */ }
+
+        // Per defecte, en entrar a la vista enfocada les carpetes es pleguen
+        collapsed = collapsed === null || collapsed === undefined ? true : collapsed === '1';
+
+        var update = function () {
+            var on = prefs.layout == 'focus' && collapsed;
+
+            body.toggleClass('of-sidebar-collapsed', on);
+            btn.attr('aria-expanded', on ? 'false' : 'true');
+        };
+
+        btn.on('click', function () {
+            // Pantalla gran: plega/desplega. Pantalla mitjana o petita: l'Elastic mostra
+            // un sol panell; es fan servir els seus propis botons per anar a carpetes/llista.
+            if (/\blayout-large\b/.test(html.className)) {
+                collapsed = !collapsed;
+
+                try {
+                    window.localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+                } catch (e) { /* ignore */ }
+
+                update();
+            } else if ($('#layout-sidebar').is(':visible')) {
+                $('#layout-sidebar a.back-list-button:visible, #layout-sidebar .header a.button.back-list-button').first().click();
+            } else {
+                $('#layout-list a.back-sidebar-button').first().click();
+            }
+        });
+
+        $(document).on('outlook_fluent:apply', update);
+        update();
+    }
+
+    /* ------------------------------------------------------------------ *
      * Inici
      * ------------------------------------------------------------------ */
     prefs = load_prefs();
@@ -333,6 +517,25 @@
         if (is_frame) {
             return;
         }
+
+        build_ribbon();
+        init_messagelist();
+        init_hamburger();
+
+        // Quan es carrega qualsevol iframe (previsualització, diàlegs...) l'Elastic hi copia el
+        // seu propi estat de color; s'hi torna a aplicar la preferència de l'usuari després.
+        document.addEventListener('load', function (e) {
+            var frame = e.target;
+
+            if (frame && frame.tagName == 'IFRAME') {
+                // després del gestor de l'Elastic (fase de captura => s'executaria abans)
+                setTimeout(function () {
+                    try {
+                        apply_color_mode(is_dark(prefs), frame.contentWindow);
+                    } catch (err) { /* origen diferent */ }
+                }, 0);
+            }
+        }, true);
 
         // L'usuari fa servir el botó "Mode fosc" del menú de l'Elastic: es desa com a preferència
         $('#taskmenu a.theme').on('click', function () {

@@ -1,0 +1,337 @@
+/*
+ * outlook_fluent — llista de missatges
+ *
+ * DOM de l'Elastic (widescreen): tr.message > td.selection, td.threads, td.subject, td.flags
+ *   td.subject > span.fromto, span.date, span.size, span.subject(span.msgicon + a)
+ * El JS hi afegeix span.of-avatar (inicials) i span.of-preview (fragment del cos, D-007).
+ *
+ * Densitat (body[data-of-density]):
+ *   comfortable — 3 línies: remitent + data / assumpte / fragment, amb avatar circular
+ *   compact     — 1 línia, estil taula densa, sense avatar ni fragment
+ */
+
+/* --- Comú ------------------------------------------------------------------------ */
+:root body #messagelist {
+	background: transparent;
+}
+
+:root body #messagelist tbody tr td {
+	border-bottom: 1px solid var(--of-divider);
+	background-color: transparent;
+	color: var(--of-text);
+}
+
+:root body #messagelist tbody tr:hover td {
+	background-color: var(--of-surface-hover);
+}
+
+:root body #messagelist tbody tr.selected td,
+:root body #messagelist tbody tr.selected:hover td {
+	background-color: var(--of-accent-soft);
+}
+
+:root body #messagelist tbody tr.focused > td {
+	outline: 0;
+}
+
+:root body #messagelist tbody tr.focused td.subject {
+	box-shadow: inset 0 0 0 1px var(--of-accent-light);
+}
+
+:root body #messagelist td.subject span.fromto,
+:root body #messagelist td.subject span.date,
+:root body #messagelist td.subject span.size {
+	color: var(--of-text-2);
+	font-size: var(--of-font-size-300);
+}
+
+:root body #messagelist td.subject span.date,
+:root body #messagelist td.subject span.size {
+	font-size: var(--of-font-size-100);
+	color: var(--of-text-3);
+}
+
+:root body #messagelist td.subject span.subject a {
+	color: var(--of-text-2);
+}
+
+/* No llegit: barra vertical d'accent a l'esquerra + jerarquia tipogràfica */
+:root body #messagelist tbody tr.unread td.subject {
+	box-shadow: inset 3px 0 0 0 var(--of-accent);
+}
+
+:root body #messagelist tbody tr.unread.focused td.subject {
+	box-shadow: inset 3px 0 0 0 var(--of-accent), inset 0 0 0 1px var(--of-accent-light);
+}
+
+:root body #messagelist tbody tr.unread td.subject span.fromto {
+	color: var(--of-text);
+	font-weight: var(--of-weight-semibold);
+}
+
+:root body #messagelist tbody tr.unread td.subject span.subject a {
+	color: var(--of-accent-text);
+	font-weight: var(--of-weight-semibold);
+}
+
+:root body #messagelist tbody tr.unread td.subject span.date {
+	color: var(--of-accent-text);
+	font-weight: var(--of-weight-semibold);
+}
+
+:root body #messagelist tr.unread td.subject span.subject {
+	font-weight: var(--of-weight-semibold);
+}
+
+/* Marcats (flagged): fons groc suau i bandera vermella, sense pintar tot el text de vermell */
+:root body #messagelist tr.flagged td,
+:root body #messagelist tr.flagged td.subject span.fromto,
+:root body #messagelist tr.flagged td.subject span.date,
+:root body #messagelist tr.flagged td.subject span.subject a,
+:root body #messagelist tr.flagged span.size {
+	color: inherit;
+}
+
+:root body #messagelist tr.flagged td.subject span.fromto { color: var(--of-text); }
+:root body #messagelist tr.flagged td.subject span.date { color: var(--of-text-3); }
+:root body #messagelist tr.flagged td.subject span.subject a { color: var(--of-text-2); }
+
+:root body #messagelist tbody tr.flagged:not(.selected) td {
+	background-color: #fff9e5;
+}
+
+html.dark-mode body #messagelist tbody tr.flagged:not(.selected) td {
+	background-color: #3a3215;
+}
+
+:root body #messagelist tr.flagged span.flag span.flagged:before {
+	color: var(--of-danger);
+}
+
+/* Esborrats */
+:root body #messagelist tr.deleted td.subject span.subject a {
+	text-decoration: line-through;
+	color: var(--of-text-3);
+}
+
+/* Icona d'estat (punt de no llegit / respost): discreta, visible al passar-hi */
+:root body #messagelist td.subject span.msgicon.status:before {
+	color: var(--of-text-3);
+	width: 1rem;
+}
+
+:root body #messagelist tr:not(.unread):not(:hover) td.subject span.msgicon.status:not(.replied):not(.forwarded):before {
+	opacity: 0;
+}
+
+:root body #messagelist tr.unread td.subject span.msgicon.status:before {
+	color: var(--of-accent);
+}
+
+/* Columna d'icones (bandera, adjunt) */
+:root body #messagelist td.flags {
+	padding-top: 10px;
+	padding-right: 8px;
+	width: 2.25em;
+}
+
+:root body #messagelist td.flags span.attachment span {
+	color: var(--of-text-3);
+}
+
+:root body #messagelist tr:not(:hover):not(.flagged) td.flags span.flag span.unflagged:before {
+	opacity: 0;
+}
+
+/* --- Avatar d'inicials --------------------------------------------------------- */
+.of-avatar {
+	display: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	align-items: center;
+	justify-content: center;
+	font-size: 12px;
+	font-weight: var(--of-weight-semibold);
+	line-height: 1;
+	letter-spacing: .02em;
+	user-select: none;
+	color: var(--of-avatar-1);
+	background: var(--of-avatar-1-bg);
+	flex: 0 0 auto;
+}
+
+.of-avatar[data-of-c="2"] { color: var(--of-avatar-2); background: var(--of-avatar-2-bg); }
+.of-avatar[data-of-c="3"] { color: var(--of-avatar-3); background: var(--of-avatar-3-bg); }
+.of-avatar[data-of-c="4"] { color: var(--of-avatar-4); background: var(--of-avatar-4-bg); }
+.of-avatar[data-of-c="5"] { color: var(--of-avatar-5); background: var(--of-avatar-5-bg); }
+.of-avatar[data-of-c="6"] { color: var(--of-avatar-6); background: var(--of-avatar-6-bg); }
+.of-avatar[data-of-c="7"] { color: var(--of-avatar-7); background: var(--of-avatar-7-bg); }
+.of-avatar[data-of-c="8"] { color: var(--of-avatar-8); background: var(--of-avatar-8-bg); }
+
+/* --- Densitat còmoda (per defecte) ------------------------------------------------ */
+body:not([data-of-density="compact"]) #messagelist td.subject {
+	display: grid;
+	grid-template-columns: 32px minmax(0, 1fr) auto;
+	grid-template-areas:
+		"av from date"
+		"av subj subj"
+		"av prev prev";
+	column-gap: 12px;
+	row-gap: 1px;
+	padding: 10px 4px 10px 14px;
+	align-items: center;
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject span {
+	line-height: 1.4;
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject .of-avatar {
+	display: inline-flex;
+	grid-area: av;
+	align-self: start;
+	margin-top: 2px;
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject span.fromto {
+	grid-area: from;
+	padding: 0;
+	min-width: 0;
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject span.date,
+body:not([data-of-density="compact"]) #messagelist td.subject span.size {
+	grid-area: date;
+	padding-left: 8px;
+	white-space: nowrap;
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject span.subject {
+	grid-area: subj;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	width: auto;
+	font-size: var(--of-font-size-300);
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject span.subject a {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject span.subject span.msgicon.status {
+	order: 2;
+	margin-left: auto;
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject span.subject span.msgicon.status:before {
+	height: auto;
+	line-height: 1.4;
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject .of-preview {
+	grid-area: prev;
+	display: block;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--of-text-3);
+	font-size: var(--of-font-size-200);
+}
+
+body:not([data-of-density="compact"]) #messagelist td.subject .of-preview:empty {
+	display: none;
+}
+
+/* Fils de conversa: la columna de fils queda a l'esquerra de l'avatar */
+body:not([data-of-density="compact"]) #messagelist td.threads {
+	padding-top: 14px;
+}
+
+/* --- Densitat compacta ------------------------------------------------------------ */
+body[data-of-density="compact"] #messagelist td.subject {
+	display: grid;
+	grid-template-columns: minmax(120px, 34%) minmax(0, 1fr) auto;
+	grid-template-areas: "from subj date";
+	column-gap: 12px;
+	padding: 0 4px 0 12px;
+	align-items: center;
+	height: 32px;
+}
+
+body[data-of-density="compact"] #messagelist td.subject span {
+	line-height: 32px;
+}
+
+body[data-of-density="compact"] #messagelist td.subject .of-avatar,
+body[data-of-density="compact"] #messagelist td.subject .of-preview {
+	display: none;
+}
+
+body[data-of-density="compact"] #messagelist td.subject span.fromto {
+	grid-area: from;
+	padding: 0;
+	min-width: 0;
+	font-size: var(--of-font-size-200);
+}
+
+body[data-of-density="compact"] #messagelist td.subject span.subject {
+	grid-area: subj;
+	display: flex;
+	align-items: center;
+	width: auto;
+	min-width: 0;
+	font-size: var(--of-font-size-200);
+}
+
+body[data-of-density="compact"] #messagelist td.subject span.subject a {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+body[data-of-density="compact"] #messagelist td.subject span.date,
+body[data-of-density="compact"] #messagelist td.subject span.size {
+	grid-area: date;
+	white-space: nowrap;
+}
+
+body[data-of-density="compact"] #messagelist td.subject span.subject span.msgicon.status:before {
+	height: 32px;
+	line-height: 32px;
+}
+
+body[data-of-density="compact"] #messagelist td.flags {
+	padding-top: 0;
+	vertical-align: middle;
+	white-space: nowrap;
+	width: 3.5em;
+	height: 32px;
+}
+
+body[data-of-density="compact"] #messagelist tbody tr td {
+	height: 32px;
+	line-height: 32px;
+}
+
+body[data-of-density="compact"] #messagelist td.flags > span {
+	display: inline-block;
+	height: 32px;
+	line-height: 32px;
+	vertical-align: top;
+}
+
+body[data-of-density="compact"] #messagelist td.threads {
+	vertical-align: middle;
+}
+
+/* En mòbil l'Elastic posa td.flags en absolut: es respecta */
+html.layout-phone body #messagelist td.flags,
+html.touch body #messagelist td.flags {
+	padding-top: 0;
+}

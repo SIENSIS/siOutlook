@@ -12,3 +12,6 @@
 @import url("of-base.css");        /* tipografia, icones, controls bàsics */
 @import url("of-topbar.css");      /* capçalera superior unificada */
 @import url("of-surfaces.css");    /* fons, targetes, rail d'aplicacions */
+@import url("of-ribbon.css");      /* ribbon / command bar amb "Correu nou" */
+@import url("of-messagelist.css"); /* avatars, barra de no llegit, densitats */
+@import url("of-layouts.css");     /* 3 columnes / lectura inferior / enfocada */
