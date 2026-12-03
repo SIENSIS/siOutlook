@@ -1,4 +1,4 @@
-# sioutlook — tema Outlook Fluent per a Roundcube
+# siOutlook — tema Outlook Fluent per a Roundcube
 
 Tema **`outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a **Roundcube 1.7.x**, fill del tema Elastic, i el plugin complementari **`outlook_fluent_prefs`**.
 
@@ -19,13 +19,13 @@ Des de **l'arrel de Roundcube** (la carpeta que conté `config/`, `skins/` i `pl
 
 ```bash
 cd /var/www/roundcube
-curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash
 ```
 
 Primer cop? Mira què faria sense canviar res:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash -s -- --dry-run
+curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash -s -- --dry-run
 ```
 
 ### Opcions
@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh |
 Les opcions s'afegeixen després de `bash -s --`, per exemple:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash -s -- --yes --force-skin
+curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash -s -- --yes --force-skin
 ```
 
 ### Què fa l'script
@@ -63,9 +63,9 @@ El **mateix script** serveix per actualitzar: si detecta que ja està instal·la
 ```bash
 cd /var/www/roundcube
 # Hi ha versió nova?
-curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash -s -- --check
+curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash -s -- --check
 # Actualitzar (és el mateix comandament que per instal·lar)
-curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash
 ```
 
 | Opció | Què fa |
@@ -123,9 +123,9 @@ $config['skin_logo'] = [
 ## Instal·lació manual
 
 ```bash
-cd /tmp && git clone -b main https://github.com/siensis/sioutlook.git
-cp -r /tmp/sioutlook/skins/outlook_fluent /var/www/roundcube/skins/
-cp -r /tmp/sioutlook/plugins/outlook_fluent_prefs /var/www/roundcube/plugins/
+cd /tmp && git clone -b main https://github.com/siensis/siOutlook.git
+cp -r /tmp/siOutlook/skins/outlook_fluent /var/www/roundcube/skins/
+cp -r /tmp/siOutlook/plugins/outlook_fluent_prefs /var/www/roundcube/plugins/
 cp /var/www/roundcube/plugins/outlook_fluent_prefs/config.inc.php.dist /var/www/roundcube/plugins/outlook_fluent_prefs/config.inc.php
 chown -R www-data:www-data /var/www/roundcube/skins/outlook_fluent /var/www/roundcube/plugins/outlook_fluent_prefs
 ```
@@ -135,7 +135,7 @@ A `config/config.inc.php`: afegeix `'outlook_fluent_prefs'` **al final** de `$co
 ## Desinstal·lar
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash -s -- --uninstall
 ```
 
 Manualment: `$config['skin'] = 'elastic';` i treu `'outlook_fluent_prefs'` de `$config['plugins']`.
