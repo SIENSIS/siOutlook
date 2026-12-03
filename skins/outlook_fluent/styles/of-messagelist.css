@@ -335,3 +335,71 @@ html.layout-phone body #messagelist td.flags,
 html.touch body #messagelist td.flags {
 	padding-top: 0;
 }
+
+/* --- Menú flotant de la fila (Roundcube 1.7) ---------------------------------- */
+/* Targeta Fluent a la dreta de la fila; inclou "marca com a llegit/no llegit" (JS),
+   perquè el punt de no llegit queda a sota. */
+:root body .listing-hover-menu {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: auto;
+	padding: 2px 4px;
+	right: 10px;
+	background: var(--of-surface);
+	border: 1px solid var(--of-border);
+	border-radius: var(--of-radius-m);
+	box-shadow: var(--of-shadow-8);
+}
+
+:root body .listing-hover-menu a.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	margin: 0;
+	border-radius: var(--of-radius-s);
+	color: var(--of-text-2);
+}
+
+:root body .listing-hover-menu a.button:before {
+	margin: 0;
+	float: none;
+	font-size: .95rem;
+	line-height: 1;
+}
+
+:root body .listing-hover-menu a.button:hover {
+	background: var(--of-surface-hover);
+	color: var(--of-accent-text);
+}
+
+:root body .listing-hover-menu a.button.delete:hover {
+	color: var(--of-danger);
+}
+
+:root body .listing-hover-menu a.button.d-none {
+	display: none !important;
+}
+
+:root body .listing-hover-menu span.txt {
+	margin: 0 6px 0 4px;
+	color: var(--of-text-3);
+	font-size: var(--of-font-size-100);
+}
+
+html.dark-mode body .listing-hover-menu {
+	background: var(--of-surface);
+	border-color: var(--of-border);
+}
+
+/* Densitat compacta: menú més baix per no sortir de la fila de 32 px */
+body[data-of-density="compact"] .listing-hover-menu {
+	padding: 1px 3px;
+}
+
+body[data-of-density="compact"] .listing-hover-menu a.button {
+	width: 26px;
+	height: 26px;
+}

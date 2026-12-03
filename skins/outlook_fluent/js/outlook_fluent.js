@@ -884,6 +884,48 @@
     /* ------------------------------------------------------------------ *
      * Inici
      * ------------------------------------------------------------------ */
+    /* ------------------------------------------------------------------ *
+     * Menú flotant de la fila (Roundcube 1.7: mida + bandera + paperera)
+     * El menú queda just a sobre del punt de "no llegit" i el tapa. S'hi afegeixen els
+     * botons "Marca com a llegit / no llegit" que l'Elastic ja té previstos (comentats),
+     * de manera que l'acció continua a l'abast. L'Elastic mateix n'ensenya el que toca
+     * (read si el missatge no està llegit, unread si ho està).
+     * Cal registrar-ho abans que ui.js inicialitzi la llista (document ready).
+     * ------------------------------------------------------------------ */
+    var hover_record = null;
+
+    rcmail.addEventListener('skin-message-list-hover-menu-init', function (e) {
+        var menu = e && e.menu;
+
+        if (!menu || menu.find('a.read').length) {
+            return;
+        }
+
+        var hide = function () {
+                menu.css({ top: '-1000px' });
+            },
+            button = function (flag, label) {
+                return $('<a class="button" href="#" role="button">')
+                    .addClass(flag)
+                    .attr({ 'data-flag': flag, title: rcmail.gettext(label) })
+                    .on('click', function (ev) {
+                        ev.preventDefault();
+                        if (hover_record) {
+                            rcmail.mark_message(flag, hover_record.uid);
+                        }
+                        hide();
+                    });
+            };
+
+        menu.addClass('of-hover-menu');
+        button('read', 'markasread').insertBefore(menu.find('a.flag'));
+        button('unread', 'markasunread').addClass('d-none').insertBefore(menu.find('a.flag'));
+    });
+
+    rcmail.addEventListener('skin-message-list-hover-menu', function (e) {
+        hover_record = e && e.record;
+    });
+
     prefs = load_prefs();
 
     window.OutlookFluent = {
