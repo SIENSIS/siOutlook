@@ -12,6 +12,19 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.2.5 — 2026-12-03
+
+### Corregit
+- **Llista de missatges:** el menú que Roundcube 1.7 mostra en passar el ratolí per una fila
+  (mida, bandera i paperera) quedava a sobre del punt de "no llegit" i no deixava marcar el missatge
+  com a llegit.
+
+### Afegit
+- Botó **Marca com a llegit / no llegit** dins d'aquest menú (l'Elastic el té previst però desactivat);
+  surt el que correspon a l'estat del missatge.
+- El menú de la fila té l'estil Fluent (targeta arrodonida, icones discretes, paperera en vermell en
+  passar-hi el ratolí), en clar i en fosc, i és més baix a la densitat compacta.
+
 ## 1.2.4 — 2026-12-03
 
 ### Corregit
