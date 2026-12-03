@@ -12,6 +12,14 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.2.4 — 2026-12-03
+
+### Corregit
+- **Autocompletat de destinataris** (redacció): la fila marcada en passar-hi el ratolí o amb les fletxes
+  quedava amb el text invisible. El tema treia el fons de les files dels menús emergents
+  (`.popover ul.listing li`), però l'Elastic hi manté el text blanc de la fila seleccionada. Ara la fila
+  marcada té fons d'accent suau i text normal, en clar i en fosc. Informat per un usuari.
+
 ## 1.2.3 — 2026-12-02
 
 ### Corregit
