@@ -9,7 +9,7 @@
 #
 # Ús (des de l'arrel de Roundcube, la carpeta que conté config/, skins/ i plugins/):
 #
-#   curl -fsSL https://raw.githubusercontent.com/siensis/sioutlook/main/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash
 #
 #   o bé, amb el fitxer descarregat:
 #
@@ -51,7 +51,7 @@
 #
 set -euo pipefail
 
-REPO="siensis/sioutlook"
+REPO="siensis/siOutlook"
 BRANCH="main"
 SKIN="outlook_fluent"
 PLUGIN="outlook_fluent_prefs"
