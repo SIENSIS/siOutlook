@@ -10,16 +10,16 @@
  * actualització obliga el navegador a carregar els mòduls nous. El posa install.sh
  * (o tools/bump-version.sh en publicar una versió).
  */
-@import url("../../elastic/styles/styles.min.css?v=1.2.3");
+@import url("../../elastic/styles/styles.min.css?v=1.2.4");
 
-@import url("of-tokens.css?v=1.2.3");      /* variables :root (colors, radis, ombres, tipografia) */
-@import url("of-accent-map.css?v=1.2.3");  /* blau Elastic -> var(--of-accent) (generat) */
-@import url("of-base.css?v=1.2.3");        /* tipografia, icones, controls bàsics */
-@import url("of-topbar.css?v=1.2.3");      /* capçalera superior unificada */
-@import url("of-surfaces.css?v=1.2.3");    /* fons, targetes, rail d'aplicacions */
-@import url("of-ribbon.css?v=1.2.3");      /* ribbon / command bar amb "Correu nou" */
-@import url("of-messagelist.css?v=1.2.3"); /* avatars, barra de no llegit, densitats */
-@import url("of-layouts.css?v=1.2.3");     /* 3 columnes / lectura inferior / enfocada */
-@import url("of-quickpanel.css?v=1.2.3");  /* panell ràpid d'aparença */
-@import url("of-popups.css?v=1.2.3");      /* menús, contextmenu, diàlegs, notificacions */
-@import url("of-plugins.css?v=1.2.3");     /* integració dels plugins (mailtrack, authres, sieve, 2FA...) */
+@import url("of-tokens.css?v=1.2.4");      /* variables :root (colors, radis, ombres, tipografia) */
+@import url("of-accent-map.css?v=1.2.4");  /* blau Elastic -> var(--of-accent) (generat) */
+@import url("of-base.css?v=1.2.4");        /* tipografia, icones, controls bàsics */
+@import url("of-topbar.css?v=1.2.4");      /* capçalera superior unificada */
+@import url("of-surfaces.css?v=1.2.4");    /* fons, targetes, rail d'aplicacions */
+@import url("of-ribbon.css?v=1.2.4");      /* ribbon / command bar amb "Correu nou" */
+@import url("of-messagelist.css?v=1.2.4"); /* avatars, barra de no llegit, densitats */
+@import url("of-layouts.css?v=1.2.4");     /* 3 columnes / lectura inferior / enfocada */
+@import url("of-quickpanel.css?v=1.2.4");  /* panell ràpid d'aparença */
+@import url("of-popups.css?v=1.2.4");      /* menús, contextmenu, diàlegs, notificacions */
+@import url("of-plugins.css?v=1.2.4");     /* integració dels plugins (mailtrack, authres, sieve, 2FA...) */

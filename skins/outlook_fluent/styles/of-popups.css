@@ -48,6 +48,26 @@
 	background: transparent;
 }
 
+/* Fila marcada (teclat o ratolí) de llistes dins de popovers, p. ex. l'autocompletat de
+   destinataris (#rcmKSearchpane): l'Elastic hi posa text blanc sobre fons d'accent; com que la
+   regla anterior treu el fons, cal donar-li un fons i un color de text propis o el text queda
+   invisible. Informat per un usuari (1.2.4). */
+:root body .popover ul.listing li.selected,
+:root body #rcmKSearchpane ul li.selected {
+	background: var(--of-accent-soft);
+	color: var(--of-text);
+	border-radius: var(--of-radius-s);
+}
+
+:root body .popover ul.listing li.selected *,
+:root body #rcmKSearchpane ul li.selected * {
+	color: inherit;
+}
+
+:root body #rcmKSearchpane ul li.selected > i:before {
+	color: var(--of-accent-text);
+}
+
 :root body .popover ul.menu li a,
 :root body .popover ul.listing li a,
 :root body .popover ul.menu li > span > a {
