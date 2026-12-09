@@ -12,6 +12,17 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.3.0 — 2026-12-09
+
+### Afegit
+- **Plugin `si_send_later` (enviament programat):** botó *Envia més tard* a la redacció amb
+  *Demà a les 8:00*, *Dilluns a les 8:00* i *Tria data i hora…*. Els correus esperen a la carpeta
+  **Programats**, on es pot canviar l'hora o cancel·lar l'enviament (torna a Esborranys). Un cron
+  cada minut els envia amb sendmail (o SMTP local) sense autenticació i després passen a Enviats.
+  Avís a l'usuari si l'enviament falla; compatible amb mailtrack.
+- **install.sh:** opcions `--send-later` / `--no-send-later` (si no s'indica, ho pregunta). Instal·la
+  el plugin, crea la taula i la tasca `/etc/cron.d/si_send_later`; `--uninstall` també els treu.
+
 ## 1.2.5 — 2026-12-03
 
 ### Corregit
