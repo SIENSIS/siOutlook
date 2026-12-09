@@ -1,13 +1,13 @@
 <?php
 
 /**
- * outlook_fluent_prefs — micro-plugin complementari del tema outlook_fluent (Roundcube 1.7.7)
+ * si_outlook_fluent_prefs — micro-plugin complementari del tema si_outlook_fluent (Roundcube 1.7.7)
  *
  * - Preferències d'aparença a Configuració > Preferències > Interfície d'usuari:
  *   tema de color, color d'accent, disposició i densitat de la llista (desades com a
  *   preferències d'usuari de Roundcube). També es poden desar des del panell ràpid
  *   del tema amb rcmail.save_pref() (les claus estan a la llista blanca).
- * - Injecta les preferències a la pàgina (rcmail.env.outlook_fluent_prefs i atributs
+ * - Injecta les preferències a la pàgina (rcmail.env.si_outlook_fluent_prefs i atributs
  *   data-* del <body>, sense parpelleig).
  * - Densitat "còmoda": envia el fragment del cos de cada missatge de la llista (extensió
  *   IMAP PREVIEW / SNIPPET=FUZZY del servidor; si no n'hi ha, no s'envia res). [D-007]
@@ -19,23 +19,26 @@
  *
  * Llicència: GPL-3.0-or-later
  */
-class outlook_fluent_prefs extends rcube_plugin
+class si_outlook_fluent_prefs extends rcube_plugin
 {
     public $task = '.*';
 
     /** Llista blanca per a rcmail.save_pref() del panell ràpid (es llegeix abans d'init()) */
     public $allowed_prefs = [
-        'outlook_fluent_theme',
-        'outlook_fluent_accent',
-        'outlook_fluent_layout',
-        'outlook_fluent_density',
+        'si_outlook_fluent_theme',
+        'si_outlook_fluent_accent',
+        'si_outlook_fluent_layout',
+        'si_outlook_fluent_density',
     ];
 
     /** Nom del tema al qual dona servei */
     public const SKIN = 'si_outlook_fluent';
 
-    // Nom anterior del tema (fins a la 1.3.0): install.sh el migra, però es manté per a instal·lacions manuals
+    // Noms anteriors (tema fins a la 1.3.0, opcions i preferències fins a la 1.4.0). install.sh els
+    // migra, però es continuen llegint per a instal·lacions manuals i usuaris encara no migrats.
     public const LEGACY_SKIN = 'outlook_fluent';
+    public const PREFIX = 'si_outlook_fluent_';
+    public const LEGACY_PREFIX = 'outlook_fluent_';
 
     /** Preferències i valors admesos (el primer és el valor per defecte si no es configura) */
     public const OPTIONS = [
@@ -69,32 +72,32 @@ class outlook_fluent_prefs extends rcube_plugin
         $this->add_hook('messages_list', [$this, 'messages_list']);
 
         if ($this->rc->output && $this->rc->output->type == 'html') {
-            $this->rc->output->set_env('outlook_fluent_prefs', $this->get_prefs());
+            $this->rc->output->set_env('si_outlook_fluent_prefs', $this->get_prefs());
             $this->rc->output->add_label(
-                'outlook_fluent_prefs.menu',
-                'outlook_fluent_prefs.settings',
-                'outlook_fluent_prefs.quick',
-                'outlook_fluent_prefs.newmail',
-                'outlook_fluent_prefs.folders',
-                'outlook_fluent_prefs.appearance',
-                'outlook_fluent_prefs.theme',
-                'outlook_fluent_prefs.theme_auto',
-                'outlook_fluent_prefs.theme_light',
-                'outlook_fluent_prefs.theme_dark',
-                'outlook_fluent_prefs.accent',
-                'outlook_fluent_prefs.accent_orange',
-                'outlook_fluent_prefs.accent_blue',
-                'outlook_fluent_prefs.accent_green',
-                'outlook_fluent_prefs.accent_purple',
-                'outlook_fluent_prefs.accent_charcoal',
-                'outlook_fluent_prefs.layout',
-                'outlook_fluent_prefs.layout_three',
-                'outlook_fluent_prefs.layout_bottom',
-                'outlook_fluent_prefs.layout_focus',
-                'outlook_fluent_prefs.density',
-                'outlook_fluent_prefs.density_comfortable',
-                'outlook_fluent_prefs.density_compact',
-                'outlook_fluent_prefs.allsettings'
+                'si_outlook_fluent_prefs.menu',
+                'si_outlook_fluent_prefs.settings',
+                'si_outlook_fluent_prefs.quick',
+                'si_outlook_fluent_prefs.newmail',
+                'si_outlook_fluent_prefs.folders',
+                'si_outlook_fluent_prefs.appearance',
+                'si_outlook_fluent_prefs.theme',
+                'si_outlook_fluent_prefs.theme_auto',
+                'si_outlook_fluent_prefs.theme_light',
+                'si_outlook_fluent_prefs.theme_dark',
+                'si_outlook_fluent_prefs.accent',
+                'si_outlook_fluent_prefs.accent_orange',
+                'si_outlook_fluent_prefs.accent_blue',
+                'si_outlook_fluent_prefs.accent_green',
+                'si_outlook_fluent_prefs.accent_purple',
+                'si_outlook_fluent_prefs.accent_charcoal',
+                'si_outlook_fluent_prefs.layout',
+                'si_outlook_fluent_prefs.layout_three',
+                'si_outlook_fluent_prefs.layout_bottom',
+                'si_outlook_fluent_prefs.layout_focus',
+                'si_outlook_fluent_prefs.density',
+                'si_outlook_fluent_prefs.density_comfortable',
+                'si_outlook_fluent_prefs.density_compact',
+                'si_outlook_fluent_prefs.allsettings'
             );
         }
 
@@ -110,15 +113,39 @@ class outlook_fluent_prefs extends rcube_plugin
     }
 
     /**
+     * Opció o preferència (si_outlook_fluent_<nom>), amb el nom antic (outlook_fluent_<nom>) com a reserva
+     */
+    private function cfg($name, $default = null)
+    {
+        $value = $this->rc->config->get(self::PREFIX . $name);
+
+        if ($value === null) {
+            $value = $this->rc->config->get(self::LEGACY_PREFIX . $name);
+        }
+
+        return $value === null ? $default : $value;
+    }
+
+    /**
+     * L'opció no es pot canviar (dont_override), amb el nom nou o l'antic
+     */
+    private function locked($key)
+    {
+        $dont_override = (array) $this->rc->config->get('dont_override', []);
+
+        return in_array(self::PREFIX . $key, $dont_override) || in_array(self::LEGACY_PREFIX . $key, $dont_override);
+    }
+
+    /**
      * Preferències actuals (usuari > configuració del servidor > per defecte)
      */
     private function get_prefs()
     {
-        $defaults = (array) $this->rc->config->get('outlook_fluent_defaults', []);
+        $defaults = (array) $this->cfg('defaults', []);
         $prefs = [];
 
         foreach (self::OPTIONS as $key => $valid) {
-            $value = $this->rc->config->get('outlook_fluent_' . $key);
+            $value = $this->cfg($key);
 
             if (!in_array($value, $valid, true)) {
                 $value = isset($defaults[$key]) && in_array($defaults[$key], $valid, true) ? $defaults[$key] : $valid[0];
@@ -159,13 +186,12 @@ class outlook_fluent_prefs extends rcube_plugin
         }
 
         $prefs = $this->get_prefs();
-        $dont_override = (array) $this->rc->config->get('dont_override', []);
         $options = [];
 
         foreach (self::OPTIONS as $key => $valid) {
-            $name = 'outlook_fluent_' . $key;
+            $name = self::PREFIX . $key;
 
-            if (in_array($name, $dont_override)) {
+            if ($this->locked($key)) {
                 continue;
             }
 
@@ -182,7 +208,7 @@ class outlook_fluent_prefs extends rcube_plugin
         }
 
         if (!empty($options)) {
-            $args['blocks']['outlook_fluent'] = [
+            $args['blocks']['si_outlook_fluent'] = [
                 'name' => rcube::Q($this->gettext('appearance')),
                 'options' => $options,
             ];
@@ -197,13 +223,11 @@ class outlook_fluent_prefs extends rcube_plugin
             return $args;
         }
 
-        $dont_override = (array) $this->rc->config->get('dont_override', []);
-
         foreach (self::OPTIONS as $key => $valid) {
-            $name = 'outlook_fluent_' . $key;
+            $name = self::PREFIX . $key;
             $value = rcube_utils::get_input_string('_' . $name, rcube_utils::INPUT_POST);
 
-            if (!in_array($name, $dont_override) && in_array($value, $valid, true)) {
+            if (!$this->locked($key) && in_array($value, $valid, true)) {
                 $args['prefs'][$name] = $value;
             }
         }
@@ -218,7 +242,7 @@ class outlook_fluent_prefs extends rcube_plugin
     public function messages_list($args)
     {
         if (empty($args['messages']) || $this->get_prefs()['density'] != 'comfortable'
-            || !$this->rc->config->get('outlook_fluent_previews', true)
+            || !$this->cfg('previews', true)
         ) {
             return $args;
         }
@@ -230,7 +254,7 @@ class outlook_fluent_prefs extends rcube_plugin
         }
 
         if (!empty($previews)) {
-            $this->rc->output->command('plugin.outlook_fluent_previews', $previews);
+            $this->rc->output->command('plugin.si_outlook_fluent_previews', $previews);
         }
 
         return $args;
@@ -279,7 +303,7 @@ class outlook_fluent_prefs extends rcube_plugin
             return [];
         }
 
-        $max = (int) $this->rc->config->get('outlook_fluent_preview_length', 160);
+        $max = (int) $this->cfg('preview_length', 160);
         $result = [];
 
         while ($response !== '') {

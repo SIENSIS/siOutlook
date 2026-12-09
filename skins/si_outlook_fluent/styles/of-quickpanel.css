@@ -1,7 +1,7 @@
 /*
  * si_outlook_fluent — panell ràpid d'aparença (#of-quickpanel)
  * S'obre des del botó de paleta de la capçalera. Desa a les preferències de Roundcube
- * (plugin outlook_fluent_prefs, rcmail.save_pref) i a localStorage com a memòria cau.
+ * (plugin si_outlook_fluent_prefs, rcmail.save_pref) i a localStorage com a memòria cau.
  */
 
 #of-quickpanel {
@@ -191,9 +191,9 @@ html.dark-mode #of-quickpanel .of-qp-accent-charcoal .of-qp-dot {
 }
 
 /* Secció del plugin a Configuració > Preferències > Interfície d'usuari */
-:root body #rcmfd_outlook_fluent_theme,
-:root body #rcmfd_outlook_fluent_accent,
-:root body #rcmfd_outlook_fluent_layout,
-:root body #rcmfd_outlook_fluent_density {
+:root body #rcmfd_si_outlook_fluent_theme,
+:root body #rcmfd_si_outlook_fluent_accent,
+:root body #rcmfd_si_outlook_fluent_layout,
+:root body #rcmfd_si_outlook_fluent_density {
 	max-width: 320px;
 }

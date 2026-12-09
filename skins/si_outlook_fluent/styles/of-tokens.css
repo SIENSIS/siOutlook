@@ -2,7 +2,7 @@
  * si_outlook_fluent — tokens de disseny (Fluent UI 2)
  *
  * Tots els mòduls fan servir NOMÉS aquestes variables. Els atributs data-* del <body>
- * (els aplica js/outlook_fluent.js i el plugin outlook_fluent_prefs) seleccionen variants:
+ * (els aplica js/si_outlook_fluent.js i el plugin si_outlook_fluent_prefs) seleccionen variants:
  *   data-of-theme   = light | dark | auto   (l'aparença real la marca html.dark-mode, com a l'Elastic)
  *   data-of-accent  = orange | blue | green | purple | charcoal   (orange = taronja siensis, per defecte; D-010)
  *   data-of-layout  = three | bottom | focus
