@@ -1,7 +1,7 @@
 /*
- * outlook_fluent — capçalera superior unificada (#of-topbar)
+ * si_outlook_fluent — capçalera superior unificada (#of-topbar)
  *
- * L'element el crea js/outlook_fluent.js com a germà anterior de #layout (no es toca cap
+ * L'element el crea js/si_outlook_fluent.js com a germà anterior de #layout (no es toca cap
  * plantilla). Hi mou, sense clonar-los, el formulari de cerca de la llista i el nom d'usuari,
  * de manera que tots els esdeveniments de l'Elastic i dels plugins continuen funcionant.
  * El selector d'identitat d'identity_switch es queda damunt de les carpetes (D-012, of-plugins.css). En pantalles petites (html.layout-small/.layout-phone)

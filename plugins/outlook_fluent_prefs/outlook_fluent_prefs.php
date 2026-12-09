@@ -15,7 +15,7 @@
  *   durant el seu pas de renderitzat de la plantilla "mail" se li fa veure "elastic"
  *   i es restaura immediatament després. No es modifica cap fitxer d'identity_switch. [D-009]
  *
- * Només actua quan el tema actiu és outlook_fluent.
+ * Només actua quan el tema actiu és si_outlook_fluent.
  *
  * Llicència: GPL-3.0-or-later
  */
@@ -32,7 +32,10 @@ class outlook_fluent_prefs extends rcube_plugin
     ];
 
     /** Nom del tema al qual dona servei */
-    public const SKIN = 'outlook_fluent';
+    public const SKIN = 'si_outlook_fluent';
+
+    // Nom anterior del tema (fins a la 1.3.0): install.sh el migra, però es manté per a instal·lacions manuals
+    public const LEGACY_SKIN = 'outlook_fluent';
 
     /** Preferències i valors admesos (el primer és el valor per defecte si no es configura) */
     public const OPTIONS = [
@@ -99,11 +102,11 @@ class outlook_fluent_prefs extends rcube_plugin
     }
 
     /**
-     * El plugin només actua amb el tema outlook_fluent
+     * El plugin només actua amb el tema si_outlook_fluent
      */
     private function is_active()
     {
-        return $this->rc->config->get('skin') == self::SKIN;
+        return in_array($this->rc->config->get('skin'), [self::SKIN, self::LEGACY_SKIN], true);
     }
 
     /**

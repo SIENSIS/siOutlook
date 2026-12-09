@@ -1,6 +1,6 @@
 # Registre de canvis
 
-Tots els canvis rellevants del tema **outlook_fluent**, del plugin **outlook_fluent_prefs** i de l'script
+Tots els canvis rellevants del tema **si_outlook_fluent**, del plugin **outlook_fluent_prefs** i de l'script
 **install.sh**. El format segueix [Keep a Changelog](https://keepachangelog.com/ca/1.1.0/) i les versions,
 [Semantic Versioning](https://semver.org/lang/ca/). La versió publicada és la del fitxer [`VERSION`](VERSION).
 
@@ -11,6 +11,21 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 ## Sense publicar
 
 _(cap canvi)_
+
+## 1.4.0 — 2026-12-09
+
+### Canviat
+- **El tema es diu `si_outlook_fluent`** (abans `outlook_fluent`), per coherència amb `si_send_later`.
+  La carpeta és `skins/si_outlook_fluent`, el JS `js/si_outlook_fluent.js` i les claus del logo
+  `si_outlook_fluent:*`. El nom que es veu al selector continua sent *Outlook Fluent*, i el plugin
+  `outlook_fluent_prefs` i les preferències de cada usuari no canvien.
+- Les còpies de seguretat de l'script van a `si_outlook_fluent-backups/`.
+
+### Afegit
+- **install.sh migra les instal·lacions amb el nom antic:** treu `skins/outlook_fluent` (amb còpia),
+  canvia el tema per defecte, el bloc de l'script i les claus de `skin_logo` a `config/config.inc.php`
+  (validat amb `php -l`) i actualitza els usuaris que tenien el tema desat. `--check` avisa que cal migrar.
+- `outlook_fluent_prefs` continua funcionant si una instal·lació manual encara fa servir el nom antic.
 
 ## 1.3.0 — 2026-12-09
 
