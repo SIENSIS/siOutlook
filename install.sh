@@ -23,6 +23,9 @@
 #                       amb les opcions indicades (--force-skin / --no-default-skin).
 #   --force-skin        Imposa el tema a tots els usuaris (afegeix 'skin' a dont_override).
 #   --no-default-skin   No canvia el tema per defecte (només instal·la; cada usuari el pot triar).
+#   --send-later        Instal·la també el plugin d'enviament programat si_send_later (taula a la
+#                       base de dades, carpeta "Programats" i tasca de cron cada minut).
+#   --no-send-later     No l'instal·la ni el pregunta.
 #   --branch NOM        Branca del repositori (per defecte: main).
 #   --source CARPETA    Fa servir una còpia local del repositori en lloc de descarregar-lo.
 #   --dry-run           Mostra què faria sense canviar res.
@@ -68,6 +71,12 @@ CHECK_ONLY=0
 FORCE_UPDATE=0
 WANT_UPDATE=0
 RECONFIGURE=0
+SEND_LATER=""          # "" = preguntar (o actualitzar si ja hi és), 1 = sí, 0 = no
+
+SL_PLUGIN="si_send_later"
+SL_BEGIN="// >>> si_send_later (install.sh) — no editar aquest bloc a mà"
+SL_END="// <<< si_send_later (install.sh)"
+SL_CRON="/etc/cron.d/si_send_later"
 
 # --- utilitats ------------------------------------------------------------------
 if [ -t 1 ]; then
@@ -98,6 +107,15 @@ confirm() {
     case "$answer" in s|S|si|SI|sí|Sí|y|Y|yes) return 0 ;; *) die "Cancel·lat." ;; esac
 }
 
+ask() {
+    # Pregunta sí/no; retorna 0 si la resposta és sí (sense terminal: no)
+    local tty=/dev/tty answer
+    [ -r "$tty" ] || return 1
+    printf '%s [s/N] ' "$1" > "$tty"
+    read -r answer < "$tty" || answer=""
+    case "$answer" in s|S|si|SI|sí|Sí|y|Y|yes) return 0 ;; *) return 1 ;; esac
+}
+
 # --- arguments ------------------------------------------------------------------
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -111,6 +129,8 @@ while [ $# -gt 0 ]; do
         --update) WANT_UPDATE=1 ;;
         --force) FORCE_UPDATE=1 ;;
         --reconfigure) RECONFIGURE=1 ;;
+        --send-later) SEND_LATER=1 ;;
+        --no-send-later) SEND_LATER=0 ;;
         -y|--yes) ASSUME_YES=1 ;;
         -h|--help) usage ;;
         *) die "Opció desconeguda: $1 (fes servir --help)" ;;
@@ -148,10 +168,10 @@ OWNER="$(stat -c '%U:%G' "$RC_ROOT/skins/elastic" 2>/dev/null || stat -c '%U:%G'
 
 # --- bloc de configuració ---------------------------------------------------------
 remove_block() {
-    # Treu el bloc delimitat (si existeix) del fitxer indicat
-    local file="$1" tmp
+    # Treu el bloc delimitat (si existeix) del fitxer indicat ($2/$3: marques, per defecte les del tema)
+    local file="$1" begin="${2:-$MARK_BEGIN}" end="${3:-$MARK_END}" tmp
     tmp="$(mktemp)"
-    awk -v b="$MARK_BEGIN" -v e="$MARK_END" '
+    awk -v b="$begin" -v e="$end" '
         index($0, b) == 1 { skip = 1; next }
         skip && index($0, e) == 1 { skip = 0; next }
         !skip { print }
@@ -181,27 +201,40 @@ config_block() {
     printf '%s\n' "$MARK_END"
 }
 
+sl_config_block() {
+    printf '%s\n' "$SL_BEGIN"
+    printf '%s\n' "\$config['plugins'] = array_values(array_unique(array_merge((array) (\$config['plugins'] ?? []), ['$SL_PLUGIN'])));"
+    printf '%s\n' "$SL_END"
+}
+
 write_config() {
     # $1 = 1 per afegir el bloc, 0 per només treure'l
-    local add="$1" backup="$BACKUP_DIR/config.inc.php" tmp
+    # $2 = "sl" per al bloc de si_send_later (per defecte, el del tema)
+    local add="$1" backup="$BACKUP_DIR/config.inc.php" tmp begin="$MARK_BEGIN" end="$MARK_END" blockfn=config_block
+    if [ "${2:-}" = "sl" ]; then
+        begin="$SL_BEGIN"; end="$SL_END"; blockfn=sl_config_block
+    fi
     if [ "$DRY_RUN" -eq 1 ]; then
         printf '    [dry-run] còpia de seguretat: %s\n' "$backup"
-        [ "$add" -eq 1 ] && { printf '    [dry-run] bloc que s'"'"'afegiria a config.inc.php:\n'; config_block | sed 's/^/      /'; }
+        [ "$add" -eq 1 ] && { printf '    [dry-run] bloc que s'"'"'afegiria a config.inc.php:\n'; "$blockfn" | sed 's/^/      /'; }
         return 0
     fi
 
     mkdir -p "$BACKUP_DIR"
-    cp -p "$CONFIG" "$backup"
-    ok "Còpia de seguretat: $backup"
+    # Només una còpia per execució: la de l'estat original
+    if [ ! -f "$backup" ]; then
+        cp -p "$CONFIG" "$backup"
+        ok "Còpia de seguretat: $backup"
+    fi
 
-    remove_block "$CONFIG"
+    remove_block "$CONFIG" "$begin" "$end"
     strip_trailing_blank "$CONFIG"
 
     if [ "$add" -eq 1 ]; then
         tmp="$(mktemp)"
         # Si el fitxer acaba amb "?>", el bloc va just abans
         if tail -c 200 "$CONFIG" | grep -q '?>[[:space:]]*$'; then
-            OF_BLOCK="$(config_block)" awk '
+            OF_BLOCK="$("$blockfn")" awk '
                 { lines[NR] = $0 }
                 END {
                     last = 0
@@ -209,7 +242,7 @@ write_config() {
                     for (i = 1; i <= NR; i++) { if (i == last) print ENVIRON["OF_BLOCK"]; print lines[i] }
                 }' "$CONFIG" > "$tmp"
         else
-            { cat "$CONFIG"; echo; config_block; } > "$tmp"
+            { cat "$CONFIG"; echo; "$blockfn"; } > "$tmp"
         fi
         cat "$tmp" > "$CONFIG"
         rm -f "$tmp"
@@ -222,12 +255,56 @@ write_config() {
     ok "config/config.inc.php actualitzat i validat (php -l)"
 }
 
+# --- si_send_later: cron ------------------------------------------------------------
+sl_cron_line() {
+    printf '* * * * * %s %s %s > /dev/null 2>&1\n' "${OWNER%%:*}" "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+}
+
+install_cron() {
+    if [ -d "$(dirname "$SL_CRON")" ] && { [ -w "$(dirname "$SL_CRON")" ] || [ "$DRY_RUN" -eq 1 ]; }; then
+        if [ -f "$SL_CRON" ] && ! grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON"; then
+            warn "$SL_CRON ja existeix i és d'una altra instal·lació de Roundcube: no es toca."
+            warn "Afegeix aquesta línia al cron de l'usuari ${OWNER%%:*} (crontab -e):"
+            printf '      * * * * * %s %s > /dev/null 2>&1\n' "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+            return 0
+        fi
+        if [ "$DRY_RUN" -eq 1 ]; then
+            printf '    [dry-run] %s:\n      %s' "$SL_CRON" "$(sl_cron_line)"; echo
+        else
+            { printf '# si_send_later: envia els correus programats (instal·lat per install.sh)\n'; sl_cron_line; } > "$SL_CRON"
+            chmod 644 "$SL_CRON"
+        fi
+        ok "Tasca de cron: $SL_CRON (cada minut, usuari ${OWNER%%:*})"
+    else
+        warn "No es pot escriure $SL_CRON. Afegeix aquesta línia al cron de l'usuari ${OWNER%%:*} (crontab -e):"
+        printf '      * * * * * %s %s > /dev/null 2>&1\n' "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+    fi
+}
+
+as_owner() {
+    # Executa l'ordre amb l'usuari del servidor web (si som root), com farà el cron
+    if [ "$(id -u)" -eq 0 ] && [ "${OWNER%%:*}" != "root" ] && command -v runuser > /dev/null; then
+        runuser -u "${OWNER%%:*}" -- "$@"
+    else
+        "$@"
+    fi
+}
+
+remove_cron() {
+    if [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON"; then
+        run rm -f "$SL_CRON"
+        ok "Tasca de cron eliminada ($SL_CRON)"
+    fi
+}
+
 # --- desinstal·lació ---------------------------------------------------------------
 if [ "$UNINSTALL" -eq 1 ]; then
     info "Desinstal·lant outlook_fluent"
-    confirm "Es traurà la configuració afegida i s'esborraran skins/$SKIN i plugins/$PLUGIN (amb còpia). Continuar?"
+    confirm "Es traurà la configuració afegida i s'esborraran skins/$SKIN, plugins/$PLUGIN i plugins/$SL_PLUGIN si hi és (amb còpia). Continuar?"
     write_config 0
-    for dir in "skins/$SKIN" "plugins/$PLUGIN"; do
+    if grep -qF "$SL_BEGIN" "$CONFIG"; then write_config 0 sl; fi
+    remove_cron
+    for dir in "skins/$SKIN" "plugins/$PLUGIN" "plugins/$SL_PLUGIN"; do
         if [ -d "$RC_ROOT/$dir" ]; then
             run mkdir -p "$BACKUP_DIR/$(dirname "$dir")"
             run mv "$RC_ROOT/$dir" "$BACKUP_DIR/$dir"
@@ -236,6 +313,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
     done
     info "Fet. Els usuaris tornen al tema per defecte de la configuració (elastic si no n'hi ha cap altre)."
     warn "Si algun usuari tenia 'outlook_fluent' desat com a tema propi, Roundcube li mostrarà el tema per defecte."
+    warn "si_send_later: la taula 'si_send_later' i la carpeta Programats dels usuaris no s'esborren."
     exit 0
 fi
 
@@ -273,6 +351,26 @@ fi
 
 # Validació ràpida del PHP del plugin abans de copiar-lo
 "$PHP_BIN" -l "$SRC/plugins/$PLUGIN/$PLUGIN.php" > /dev/null 2>&1 || die "El fitxer del plugin té errors de sintaxi PHP."
+
+# Enviament programat: si ja hi és s'actualitza; si no, es pregunta (sense terminal o amb --yes: no)
+if [ -z "$SEND_LATER" ]; then
+    if [ -d "$RC_ROOT/plugins/$SL_PLUGIN" ]; then
+        SEND_LATER=1
+    elif [ "$CHECK_ONLY" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] \
+        && ask "Vols instal·lar també l'enviament programat (si_send_later: carpeta Programats i cron cada minut)?"; then
+        SEND_LATER=1
+    else
+        SEND_LATER=0
+    fi
+fi
+if [ "$SEND_LATER" -eq 1 ]; then
+    [ -f "$SRC/plugins/$SL_PLUGIN/$SL_PLUGIN.php" ] || die "No es troba plugins/$SL_PLUGIN a $SRC"
+    for f in "$SRC/plugins/$SL_PLUGIN/$SL_PLUGIN.php" "$SRC/plugins/$SL_PLUGIN/lib/si_send_later_queue.php" "$SRC/plugins/$SL_PLUGIN/bin/send_due.php"; do
+        "$PHP_BIN" -l "$f" > /dev/null 2>&1 || die "$f té errors de sintaxi PHP."
+    done
+fi
+SL_NEW=0
+if [ "$SEND_LATER" -eq 1 ] && ! grep -qF "$SL_BEGIN" "$CONFIG"; then SL_NEW=1; fi
 
 # --- instal·lació nova o actualització? --------------------------------------------
 read_version() { if [ -f "$1" ]; then tr -d ' \t\r\n' < "$1"; else echo ""; fi; }
@@ -326,7 +424,7 @@ else
     MODE="install"
 fi
 
-if [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ]; then
+if [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ] && [ "$SL_NEW" -eq 0 ]; then
     ok "Ja tens la darrera versió ($INSTALLED_VERSION). Res a fer."
     printf '    (Per reinstal·lar-la igualment: --force. Per canviar la configuració: --reconfigure)\n'
     exit 0
@@ -351,6 +449,7 @@ else
     printf '    Tema per defecte:     %s\n' "$([ "$DEFAULT_SKIN" -eq 1 ] && echo "$SKIN" || echo "sense canvis")"
     printf '    Imposar a tothom:     %s\n' "$([ "$FORCE_SKIN" -eq 1 ] && echo "sí (dont_override)" || echo "no")"
 fi
+printf '    Enviament programat:  %s\n' "$([ "$SEND_LATER" -eq 1 ] && { [ "$SL_NEW" -eq 1 ] && echo "s'instal·la (si_send_later + cron)" || echo "s'actualitza (si_send_later)"; } || echo "no")"
 echo
 if [ "$MODE" = "update" ]; then
     confirm "Actualitzar outlook_fluent a la versió $NEW_VERSION?"
@@ -388,6 +487,9 @@ install_dir() {
 info "Copiant el tema i el plugin"
 install_dir "skins/$SKIN"
 install_dir "plugins/$PLUGIN"
+if [ "$SEND_LATER" -eq 1 ]; then
+    install_dir "plugins/$SL_PLUGIN"
+fi
 
 # Registra la versió instal·lada dins del tema (per a futures actualitzacions) i la posa als
 # @import dels CSS (?v=...) perquè els navegadors no facin servir mòduls d'una versió anterior
@@ -409,6 +511,26 @@ fi
 if [ ! -f "$RC_ROOT/plugins/$PLUGIN/config.inc.php" ] && [ -f "$RC_ROOT/plugins/$PLUGIN/config.inc.php.dist" ]; then
     run cp -p "$RC_ROOT/plugins/$PLUGIN/config.inc.php.dist" "$RC_ROOT/plugins/$PLUGIN/config.inc.php"
     ok "Creat plugins/$PLUGIN/config.inc.php (valors per defecte: taronja, 3 columnes, còmoda, automàtic)"
+fi
+
+# --- enviament programat: configuració, taula i cron -----------------------------------
+if [ "$SEND_LATER" -eq 1 ]; then
+    if [ ! -f "$RC_ROOT/plugins/$SL_PLUGIN/config.inc.php" ] && [ "$DRY_RUN" -eq 0 ]; then
+        printf '<?php\n\n// Opcions locals de si_send_later (vegeu config.inc.php.dist)\n' > "$RC_ROOT/plugins/$SL_PLUGIN/config.inc.php"
+        chown "$OWNER" "$RC_ROOT/plugins/$SL_PLUGIN/config.inc.php" 2> /dev/null || true
+        ok "Creat plugins/$SL_PLUGIN/config.inc.php (enviament amb sendmail, sense autenticació)"
+    fi
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '    [dry-run] crea la taula si_send_later (bin/send_due.php --init)\n'
+    elif as_owner "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php" --init > /dev/null 2>&1; then
+        ok "Taula si_send_later preparada a la base de dades"
+    else
+        warn "No s'ha pogut crear la taula si_send_later: es tornarà a provar en el primer enviament (vegeu plugins/$SL_PLUGIN/README.md)."
+    fi
+    install_cron
+    if [ "$SL_NEW" -eq 1 ]; then
+        write_config 1 sl
+    fi
 fi
 
 # --- 5/6. configuració ----------------------------------------------------------------

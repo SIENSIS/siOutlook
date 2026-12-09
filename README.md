@@ -7,6 +7,8 @@ Tema **`outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a **
 - Tema clar / fosc / automàtic, 5 colors d'accent (**taronja siensis** per defecte), 3 disposicions i 2 densitats.
 - Integrat amb archive, markasjunk, zipdownload, identity_switch, managesieve, contextmenu, show_additional_headers, authres_status, show_folder_size, attachment_reminder, newmail_notifier, twofactor_gauthenticator, emoticons i mailtrack.
 
+Opcionalment, el plugin **`si_send_later`** afegeix l'**enviament programat** (botó *Envia més tard*, carpeta *Programats*): vegeu el seu [README](plugins/si_send_later/README.md).
+
 La versió final és sempre a la branca **`main`**. Versió actual: vegeu el fitxer [`VERSION`](VERSION); canvis de cada versió a [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
@@ -37,6 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh |
 | `--no-default-skin` | Instal·la però no canvia el tema per defecte. |
 | `--yes` | No demana confirmació. |
 | `--uninstall` | Desfà la instal·lació i torna a `elastic`. |
+| `--send-later` / `--no-send-later` | Instal·la (o no) l'enviament programat `si_send_later` amb la seva taula i el cron. Sense cap de les dues, l'script ho pregunta. |
 | `--branch NOM` | Instal·la des d'una altra branca. |
 | `--source CARPETA` | Instal·la des d'una còpia local del repositori. |
 | `--check`, `--update`, `--force`, `--reconfigure` | Vegeu [Actualitzar](#actualitzar). |
@@ -55,6 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh |
 4. Afegeix al final de `config/config.inc.php` un bloc marcat que activa el plugin i posa el tema per defecte. Tornar-lo a executar no el duplica.
 5. Valida la configuració amb `php -l`; si falla, restaura la còpia.
 6. Desa còpies de seguretat a `outlook_fluent-backups/<data>/`.
+7. Amb `--send-later`: copia `plugins/si_send_later`, crea la taula, la tasca `/etc/cron.d/si_send_later` i l'activa en un bloc propi de la configuració.
 
 ## Actualitzar
 
@@ -149,5 +153,6 @@ Manualment: `$config['skin'] = 'elastic';` i treu `'outlook_fluent_prefs'` de `$
 | `VERSION` | Versió publicada (s'incrementa a cada canvi; l'script la compara amb la instal·lada per decidir si cal actualitzar). |
 | `skins/outlook_fluent/` | El tema (CSS pur + JS auxiliar; vegeu el seu `README.md`). |
 | `plugins/outlook_fluent_prefs/` | Plugin de preferències, previsualització del cos i compatibilitat amb identity_switch. |
+| `plugins/si_send_later/` | Plugin opcional d'enviament programat (vegeu el seu `README.md`). |
 | `tools/bump-version.sh` | Publicar una versió: actualitza `VERSION` i el `?v=` dels CSS (perquè els navegadors no facin servir fitxers antics). |
 | `tools/gen_accent_map.py` | Eina de manteniment (regenera el mapa de colors si canvia l'Elastic). No cal al servidor. |

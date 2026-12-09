@@ -1,0 +1,118 @@
+/* si_send_later — estils per a l'Elastic i temes fills (outlook_fluent hi afegeix l'aspecte Fluent) */
+
+/* Botó "Envia més tard" al costat d'Envia */
+.formbuttons a.si-send-later {
+	margin-left: .5rem;
+}
+
+.formbuttons a.si-send-later:before {
+	font-family: 'Icons';
+	font-weight: 900;
+	content: "\f017"; /* rellotge */
+	margin-right: .4rem;
+}
+
+/* Menú de dreceres: etiqueta a l'esquerra, data a la dreta */
+#si-send-later-menu a {
+	display: flex !important;
+	justify-content: space-between;
+	gap: 1.5rem;
+}
+
+#si-send-later-menu a:before {
+	font-family: 'Icons';
+	font-weight: 900;
+	content: "\f017";
+}
+
+#si-send-later-menu a.si-custom:before {
+	content: "\f073"; /* calendari */
+}
+
+#si-send-later-menu .si-l {
+	flex: 1 1 auto;
+}
+
+#si-send-later-menu .si-d {
+	opacity: .7;
+	white-space: nowrap;
+}
+
+.si-send-later-dialog input[type="datetime-local"] {
+	min-width: 16rem;
+}
+
+/* Carpeta Programats a la llista de carpetes */
+#folderlist-content li.mailbox.scheduled > a:before,
+#mailboxlist li.mailbox.scheduled > a:before {
+	content: "\f017";
+}
+
+/* Franja sobre el missatge programat */
+.si-send-later-banner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem 1rem;
+	margin: 0 0 1rem;
+	padding: .6rem .9rem;
+	border-radius: 4px;
+	border: 1px solid #b8daff;
+	background: #e7f1ff;
+	color: #1e3a5f;
+	font-size: .95rem;
+}
+
+.si-send-later-banner .si-icon:before {
+	font-family: 'Icons';
+	font-weight: 900;
+	content: "\f017";
+}
+
+.si-send-later-banner .si-text {
+	flex: 1 1 16rem;
+}
+
+.si-send-later-banner .si-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem;
+}
+
+.si-send-later-banner.error {
+	border-color: #f5c2c7;
+	background: #fdecee;
+	color: #842029;
+}
+
+.si-send-later-banner.error .si-icon:before {
+	content: "\f071";
+}
+
+.si-send-later-banner.sent {
+	border-color: #badbcc;
+	background: #e9f6ef;
+	color: #0f5132;
+}
+
+.si-send-later-banner.sent .si-icon:before {
+	content: "\f00c";
+}
+
+html.dark-mode .si-send-later-banner {
+	border-color: #2c4a6e;
+	background: #1c2b3d;
+	color: #cfe2ff;
+}
+
+html.dark-mode .si-send-later-banner.error {
+	border-color: #6b2a31;
+	background: #3a1d21;
+	color: #f5c2c7;
+}
+
+html.dark-mode .si-send-later-banner.sent {
+	border-color: #2e5a43;
+	background: #18301f;
+	color: #badbcc;
+}

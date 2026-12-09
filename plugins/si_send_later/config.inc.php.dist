@@ -1,0 +1,30 @@
+<?php
+
+// Carpeta IMAP on es desen els correus programats fins que s'envien.
+// Es crea sola la primera vegada que algú programa un correu.
+$config['si_send_later_mbox'] = 'Programats';
+
+// Hora de les dreceres "Demà" i "Dilluns" del botó "Envia més tard" (0-23).
+$config['si_send_later_hour'] = 8;
+
+// Com s'envien els correus a l'hora programada (des del cron, sense sessió de l'usuari):
+//  - 'sendmail': enviament local del servidor, com les altres aplicacions (sense usuari ni contrasenya)
+//  - 'smtp': SMTP sense autenticar a si_send_later_smtp_host (p. ex. el Postfix local)
+$config['si_send_later_transport'] = 'sendmail';
+
+// Ordre de sendmail. El plugin hi afegeix -f <remitent> -- <destinataris>.
+$config['si_send_later_sendmail'] = '/usr/sbin/sendmail -i';
+
+// Servidor per al mode 'smtp' (sense usuari ni contrasenya)
+$config['si_send_later_smtp_host'] = 'localhost:25';
+
+// Si l'enviament falla: quants reintents i cada quants segons
+$config['si_send_later_retries'] = 3;
+$config['si_send_later_retry_wait'] = 300;
+
+// Màxim de correus per execució del cron
+$config['si_send_later_batch'] = 50;
+
+// Dies que es guarda el registre d'un correu enviat que encara no ha passat a Enviats
+// (passa a Enviats el proper cop que l'usuari entra al compte)
+$config['si_send_later_keep_days'] = 60;
