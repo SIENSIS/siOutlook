@@ -16,10 +16,10 @@ Detalls: `bash install.sh --help`.
 
 ### Manual
 1. Copia `skins/si_outlook_fluent` a `<roundcube>/skins/`.
-2. Copia `plugins/outlook_fluent_prefs` a `<roundcube>/plugins/` i afegeix `'outlook_fluent_prefs'` a `$config['plugins']`
+2. Copia `plugins/si_outlook_fluent_prefs` a `<roundcube>/plugins/` i afegeix `'si_outlook_fluent_prefs'` a `$config['plugins']`
    (opcional però recomanat: preferències al servidor, previsualització del cos i compatibilitat amb identity_switch).
 3. `$config['skin'] = 'si_outlook_fluent';` (o tria'l a Configuració > Preferències > Interfície d'usuari).
-4. (Opcional) copia `plugins/outlook_fluent_prefs/config.inc.php.dist` a `config.inc.php` per canviar els valors per defecte.
+4. (Opcional) copia `plugins/si_outlook_fluent_prefs/config.inc.php.dist` a `config.inc.php` per canviar els valors per defecte.
 
 ## Estructura
 | Fitxer | Funció |

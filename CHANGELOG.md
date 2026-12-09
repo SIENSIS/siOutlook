@@ -12,6 +12,21 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.5.0 — 2026-12-09
+
+### Canviat
+- **El plugin es diu `si_outlook_fluent_prefs`** (abans `outlook_fluent_prefs`), i les opcions i preferències
+  passen a `si_outlook_fluent_*`: `si_outlook_fluent_defaults`, `si_outlook_fluent_previews`,
+  `si_outlook_fluent_preview_length` i les preferències d'usuari `si_outlook_fluent_theme`, `_accent`,
+  `_layout` i `_density`.
+
+### Afegit
+- **install.sh migra també el plugin i les opcions:** treu `plugins/outlook_fluent_prefs` (amb còpia) i en
+  passa el `config.inc.php` al plugin nou amb les claus noves; a `config/config.inc.php` canvia el plugin de
+  `$config['plugins']`, les opcions `outlook_fluent_*` i les entrades de `dont_override`; i passa les
+  preferències de cada usuari als noms nous (ningú perd l'aparença triada).
+- El plugin continua llegint els noms antics si no s'ha passat l'script (instal·lacions manuals).
+
 ## 1.4.0 — 2026-12-09
 
 ### Canviat

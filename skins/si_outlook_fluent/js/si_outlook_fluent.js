@@ -7,7 +7,7 @@
  *  - construeix la capçalera superior (#of-topbar) i hi MOU (no clona) la cerca i el selector d'identitat,
  *    i els retorna al seu lloc en pantalles petites, perquè l'Elastic i els plugins continuïn funcionant.
  *
- * Preferències (vegeu també el plugin outlook_fluent_prefs):
+ * Preferències (vegeu també el plugin si_outlook_fluent_prefs):
  *   theme   : light | dark | auto
  *   accent  : orange | blue | green | purple | charcoal   (orange = taronja siensis, per defecte)
  *   layout  : three | bottom | focus
@@ -24,7 +24,7 @@
 
     var rcmail = window.rcmail,
         html = document.documentElement,
-        STORE_KEY = 'outlook_fluent.prefs',
+        STORE_KEY = 'si_outlook_fluent.prefs',
         DEFAULTS = { theme: 'auto', accent: 'orange', layout: 'three', density: 'comfortable' },
         VALID = {
             theme: ['light', 'dark', 'auto'],
@@ -38,7 +38,7 @@
         moved = [];
 
     /* ------------------------------------------------------------------ *
-     * Textos (el plugin outlook_fluent_prefs n'aporta la traducció completa;
+     * Textos (el plugin si_outlook_fluent_prefs n'aporta la traducció completa;
      * aquests són el recurs quan el plugin no està actiu)
      * ------------------------------------------------------------------ */
     var TEXTS = {
@@ -48,7 +48,7 @@
     };
 
     function t(key) {
-        var label = 'outlook_fluent_prefs.' + key,
+        var label = 'si_outlook_fluent_prefs.' + key,
             txt = rcmail.labels && rcmail.labels[label];
 
         if (txt) {
@@ -88,7 +88,7 @@
     }
 
     function load_prefs() {
-        var server = rcmail.env.outlook_fluent_prefs, // l'injecta el plugin (font de veritat)
+        var server = rcmail.env.si_outlook_fluent_prefs, // l'injecta el plugin (font de veritat)
             parent_of;
 
         if (is_frame) {
@@ -171,7 +171,7 @@
 
         apply_color_mode(dark);
 
-        $(document).trigger('outlook_fluent:apply', [p]);
+        $(document).trigger('si_outlook_fluent:apply', [p]);
     }
 
     function save(key, value) {
@@ -183,10 +183,10 @@
         write_store(prefs);
         apply(prefs);
 
-        // Desat al servidor (rcmail.save_pref) si el plugin outlook_fluent_prefs està actiu
-        if (rcmail.env.outlook_fluent_prefs) {
-            rcmail.env.outlook_fluent_prefs[key] = value;
-            rcmail.save_pref({ name: 'outlook_fluent_' + key, value: value });
+        // Desat al servidor (rcmail.save_pref) si el plugin si_outlook_fluent_prefs està actiu
+        if (rcmail.env.si_outlook_fluent_prefs) {
+            rcmail.env.si_outlook_fluent_prefs[key] = value;
+            rcmail.save_pref({ name: 'si_outlook_fluent_' + key, value: value });
         }
     }
 
@@ -437,7 +437,7 @@
     }
 
     function check_other_accounts(dropdown, active_index) {
-        var KEY = 'outlook_fluent.isw_checked',
+        var KEY = 'si_outlook_fluent.isw_checked',
             now = Date.now(),
             last = 0;
 
@@ -472,7 +472,7 @@
 
     function register_move(node, target) {
         if (node && node.length) {
-            moved.push({ node: node, target: target, placeholder: $(document.createComment('outlook_fluent')).insertBefore(node) });
+            moved.push({ node: node, target: target, placeholder: $(document.createComment('si_outlook_fluent')).insertBefore(node) });
         }
     }
 
@@ -608,8 +608,8 @@
             }
         });
 
-        // Fragments del cos (D-007): els envia el plugin outlook_fluent_prefs amb cada llistat
-        rcmail.addEventListener('plugin.outlook_fluent_previews', function (data) {
+        // Fragments del cos (D-007): els envia el plugin si_outlook_fluent_prefs amb cada llistat
+        rcmail.addEventListener('plugin.si_outlook_fluent_previews', function (data) {
             $.extend(previews, data || {});
 
             $.each(data || {}, function (uid, text) {
@@ -656,7 +656,7 @@
     };
 
     function qt(key) {
-        var txt = rcmail.labels && rcmail.labels['outlook_fluent_prefs.' + key];
+        var txt = rcmail.labels && rcmail.labels['si_outlook_fluent_prefs.' + key];
 
         if (txt) {
             return txt;
@@ -805,7 +805,7 @@
 
         btn.insertBefore(end.children('.of-settings'));
         panel.appendTo(document.body);
-        $(document).on('outlook_fluent:apply', sync);
+        $(document).on('si_outlook_fluent:apply', sync);
     }
 
     /* ------------------------------------------------------------------ *
@@ -834,7 +834,7 @@
     /* ------------------------------------------------------------------ *
      * Vista enfocada: botó hamburguesa
      * ------------------------------------------------------------------ */
-    var COLLAPSE_KEY = 'outlook_fluent.sidebar_collapsed';
+    var COLLAPSE_KEY = 'si_outlook_fluent.sidebar_collapsed';
 
     function init_hamburger() {
         var body = $(document.body),
@@ -877,7 +877,7 @@
             }
         });
 
-        $(document).on('outlook_fluent:apply', update);
+        $(document).on('si_outlook_fluent:apply', update);
         update();
     }
 
