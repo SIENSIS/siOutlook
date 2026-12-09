@@ -3,12 +3,12 @@
 Eina de manteniment (NO és necessària en temps d'execució ni per instal·lar el tema).
 
 Llegeix skins/elastic/styles/styles.min.css d'una instal·lació de Roundcube i genera
-skins/outlook_fluent/styles/of-accent-map.css: totes les regles d'Elastic que fan servir
+skins/si_outlook_fluent/styles/of-accent-map.css: totes les regles d'Elastic que fan servir
 el blau d'Elastic (#37beff i derivats) reescrites amb les variables CSS del tema
 (--of-accent, --of-accent-strong, --of-accent-light, --of-accent-soft).
 
 Ús:  python3 tools/gen_accent_map.py /ruta/roundcube/skins/elastic/styles/styles.min.css \
-        skins/outlook_fluent/styles/of-accent-map.css
+        skins/si_outlook_fluent/styles/of-accent-map.css
 Cal tornar-lo a executar només si s'actualitza Roundcube i canvia l'Elastic.
 """
 import colorsys, re, sys
@@ -90,7 +90,7 @@ def walk(text, depth_prefix):
         i = k
 
 walk(css, [])
-header = ('/* outlook_fluent — mapa de color d\'accent (GENERAT per tools/gen_accent_map.py a partir de\n'
+header = ('/* si_outlook_fluent — mapa de color d\'accent (GENERAT per tools/gen_accent_map.py a partir de\n'
           ' * skins/elastic/styles/styles.min.css de Roundcube 1.7.7). No editar a mà.\n'
           ' * Substitueix el blau d\'Elastic (#37beff i derivats) per les variables --of-accent-*. */\n')
 open(dst, 'w', encoding='utf-8').write(header + '\n'.join(out) + '\n')

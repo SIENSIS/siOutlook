@@ -1,4 +1,4 @@
-/* outlook_fluent — mapa de color d'accent (GENERAT per tools/gen_accent_map.py a partir de
+/* si_outlook_fluent — mapa de color d'accent (GENERAT per tools/gen_accent_map.py a partir de
  * skins/elastic/styles/styles.min.css de Roundcube 1.7.7). No editar a mà.
  * Substitueix el blau d'Elastic (#37beff i derivats) per les variables --of-accent-*. */
 a{color:var(--of-accent)}

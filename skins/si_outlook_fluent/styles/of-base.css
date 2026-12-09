@@ -1,5 +1,5 @@
 /*
- * outlook_fluent — base: tipografia, icones i controls comuns
+ * si_outlook_fluent — base: tipografia, icones i controls comuns
  *
  * Convenció d'especificitat: les regles que han de guanyar l'Elastic (incloses les seves
  * variants html.dark-mode) porten el prefix ":root body" (0,1,1), que iguala o supera

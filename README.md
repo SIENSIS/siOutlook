@@ -1,6 +1,6 @@
 # siOutlook — tema Outlook Fluent per a Roundcube
 
-Tema **`outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a **Roundcube 1.7.x**, fill del tema Elastic, i el plugin complementari **`outlook_fluent_prefs`**.
+Tema **`si_outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a **Roundcube 1.7.x**, fill del tema Elastic, i el plugin complementari **`outlook_fluent_prefs`**.
 
 - Capçalera amb cerca, selector d'identitat i panell ràpid d'aparença.
 - Barra d'accions amb el botó **Correu nou**, llista amb avatars i fragment del cos.
@@ -53,16 +53,18 @@ curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh |
 ### Què fa l'script
 
 1. Comprova que és Roundcube 1.7.x i que hi ha el tema Elastic.
-2. Descarrega `main` i copia `skins/outlook_fluent` i `plugins/outlook_fluent_prefs` (mai com a enllaços simbòlics: Roundcube 1.7 no serveix fitxers estàtics a través d'enllaços que surten de la instal·lació).
+2. Descarrega `main` i copia `skins/si_outlook_fluent` i `plugins/outlook_fluent_prefs` (mai com a enllaços simbòlics: Roundcube 1.7 no serveix fitxers estàtics a través d'enllaços que surten de la instal·lació).
 3. Crea `plugins/outlook_fluent_prefs/config.inc.php` si no existeix (no sobreescriu mai el vostre).
 4. Afegeix al final de `config/config.inc.php` un bloc marcat que activa el plugin i posa el tema per defecte. Tornar-lo a executar no el duplica.
 5. Valida la configuració amb `php -l`; si falla, restaura la còpia.
-6. Desa còpies de seguretat a `outlook_fluent-backups/<data>/`.
+6. Desa còpies de seguretat a `si_outlook_fluent-backups/<data>/`.
 7. Amb `--send-later`: copia `plugins/si_send_later`, crea la taula, la tasca `/etc/cron.d/si_send_later` i l'activa en un bloc propi de la configuració.
 
 ## Actualitzar
 
-El **mateix script** serveix per actualitzar: si detecta que ja està instal·lat, compara la versió instal·lada (`skins/outlook_fluent/VERSION`, que l'script hi escriu) amb el fitxer `VERSION` de `main` i, si n'hi ha una de nova, substitueix el tema i el plugin **sense tocar la configuració** (ni `config/config.inc.php` ni `plugins/outlook_fluent_prefs/config.inc.php`). La versió anterior queda a `outlook_fluent-backups/<data>/`.
+El **mateix script** serveix per actualitzar: si detecta que ja està instal·lat, compara la versió instal·lada (`skins/si_outlook_fluent/VERSION`, que l'script hi escriu) amb el fitxer `VERSION` de `main` i, si n'hi ha una de nova, substitueix el tema i el plugin **sense tocar la configuració** (ni `config/config.inc.php` ni `plugins/outlook_fluent_prefs/config.inc.php`). La versió anterior queda a `si_outlook_fluent-backups/<data>/`.
+
+**Instal·lacions amb el nom antic (`outlook_fluent`, fins a la 1.3.0):** l'script les detecta i les migra soles: treu `skins/outlook_fluent` (en desa una còpia), instal·la `skins/si_outlook_fluent`, canvia a `config/config.inc.php` el tema per defecte, el bloc de l'script i les claus `outlook_fluent:` de `skin_logo`, i actualitza els usuaris que tenien el tema desat a les seves preferències. Les preferències d'aparença (accent, disposició, densitat) es conserven.
 
 ```bash
 cd /var/www/roundcube
@@ -89,7 +91,7 @@ Si ja tens la darrera versió, l'script ho diu i no fa res.
 2. Revisa `logs/errors.log`.
 3. **identity_switch:** el selector de comptes queda damunt de les carpetes, amb una bombolla amb els no llegits dels altres comptes. Omple sempre el camp *delimitador IMAP* de cada identitat (si és buit, Roundcube dona error).
 4. Els usuaris que ja tenien un tema triat el conserven, tret que facis servir `--force-skin`.
-5. Si el logo no surt, revisa `$config['skin_logo']`: cal tenir entrades `outlook_fluent:*` (vegeu [Logo](#logo)).
+5. Si el logo no surt, revisa `$config['skin_logo']`: cal tenir entrades `si_outlook_fluent:*` (vegeu [Logo](#logo)).
 
 ## Configuració
 
@@ -111,15 +113,15 @@ Cada usuari pot canviar l'aparença a *Configuració > Preferències > Interfíc
 ## Logo
 
 El tema fa servir el logo de `$config['skin_logo']`. Les claus amb nom de tema (`elastic:*`, `elastic:login`…)
-**només s'apliquen a aquell tema**: per a outlook_fluent cal afegir les mateixes entrades amb `outlook_fluent:`
+**només s'apliquen a aquell tema**: per a si_outlook_fluent cal afegir les mateixes entrades amb `si_outlook_fluent:`
 (o fer servir claus sense tema, com `login` o `[favicon]`). Exemple:
 
 ```php
 $config['skin_logo'] = [
-    'outlook_fluent:*'            => 'https://siensis.com/img/mail_logo.png',
-    'outlook_fluent:login'        => 'https://siensis.com/img/mail_logo.png',
-    'outlook_fluent:*[link]'      => 'https://correu.siensis.com',
-    'outlook_fluent:login[link]'  => 'https://correu.siensis.com',
+    'si_outlook_fluent:*'            => 'https://siensis.com/img/mail_logo.png',
+    'si_outlook_fluent:login'        => 'https://siensis.com/img/mail_logo.png',
+    'si_outlook_fluent:*[link]'      => 'https://correu.siensis.com',
+    'si_outlook_fluent:login[link]'  => 'https://correu.siensis.com',
     // ... les entrades elastic:* existents es poden mantenir
 ];
 ```
@@ -128,13 +130,13 @@ $config['skin_logo'] = [
 
 ```bash
 cd /tmp && git clone -b main https://github.com/siensis/siOutlook.git
-cp -r /tmp/siOutlook/skins/outlook_fluent /var/www/roundcube/skins/
+cp -r /tmp/siOutlook/skins/si_outlook_fluent /var/www/roundcube/skins/
 cp -r /tmp/siOutlook/plugins/outlook_fluent_prefs /var/www/roundcube/plugins/
 cp /var/www/roundcube/plugins/outlook_fluent_prefs/config.inc.php.dist /var/www/roundcube/plugins/outlook_fluent_prefs/config.inc.php
-chown -R www-data:www-data /var/www/roundcube/skins/outlook_fluent /var/www/roundcube/plugins/outlook_fluent_prefs
+chown -R www-data:www-data /var/www/roundcube/skins/si_outlook_fluent /var/www/roundcube/plugins/outlook_fluent_prefs
 ```
 
-A `config/config.inc.php`: afegeix `'outlook_fluent_prefs'` **al final** de `$config['plugins']` i posa `$config['skin'] = 'outlook_fluent';`.
+A `config/config.inc.php`: afegeix `'outlook_fluent_prefs'` **al final** de `$config['plugins']` i posa `$config['skin'] = 'si_outlook_fluent';`.
 
 ## Desinstal·lar
 
@@ -151,7 +153,7 @@ Manualment: `$config['skin'] = 'elastic';` i treu `'outlook_fluent_prefs'` de `$
 | `install.sh` | Script d'instal·lació / actualització / desinstal·lació. |
 | `CHANGELOG.md` | Canvis de cada versió. |
 | `VERSION` | Versió publicada (s'incrementa a cada canvi; l'script la compara amb la instal·lada per decidir si cal actualitzar). |
-| `skins/outlook_fluent/` | El tema (CSS pur + JS auxiliar; vegeu el seu `README.md`). |
+| `skins/si_outlook_fluent/` | El tema (CSS pur + JS auxiliar; vegeu el seu `README.md`). |
 | `plugins/outlook_fluent_prefs/` | Plugin de preferències, previsualització del cos i compatibilitat amb identity_switch. |
 | `plugins/si_send_later/` | Plugin opcional d'enviament programat (vegeu el seu `README.md`). |
 | `tools/bump-version.sh` | Publicar una versió: actualitza `VERSION` i el `?v=` dels CSS (perquè els navegadors no facin servir fitxers antics). |

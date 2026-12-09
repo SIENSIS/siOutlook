@@ -1,5 +1,5 @@
 /*
- * outlook_fluent — llista de missatges
+ * si_outlook_fluent — llista de missatges
  *
  * DOM de l'Elastic (widescreen): tr.message > td.selection, td.threads, td.subject, td.flags
  *   td.subject > span.fromto, span.date, span.size, span.subject(span.msgicon + a)

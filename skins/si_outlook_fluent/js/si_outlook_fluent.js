@@ -1,5 +1,5 @@
 /**
- * outlook_fluent — JS auxiliar del tema (Roundcube 1.7.7, fill d'Elastic)
+ * si_outlook_fluent — JS auxiliar del tema (Roundcube 1.7.7, fill d'Elastic)
  *
  * No substitueix ni modifica ui.js / app.js: s'executa després i només
  *  - aplica les preferències visuals com a atributs data-* al <body>;

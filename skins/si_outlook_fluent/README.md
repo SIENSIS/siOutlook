@@ -1,4 +1,4 @@
-# outlook_fluent — tema Fluent UI / Outlook Web per a Roundcube 1.7.7
+# si_outlook_fluent — tema Fluent UI / Outlook Web per a Roundcube 1.7.7
 
 Tema fill (`"extends": "elastic"`) en **CSS pur** + JS auxiliar. No requereix LESS, SASS ni Node.
 
@@ -15,17 +15,17 @@ Opcions: `--force-skin` (imposar el tema a tothom), `--no-default-skin`, `--dry-
 Detalls: `bash install.sh --help`.
 
 ### Manual
-1. Copia `skins/outlook_fluent` a `<roundcube>/skins/`.
+1. Copia `skins/si_outlook_fluent` a `<roundcube>/skins/`.
 2. Copia `plugins/outlook_fluent_prefs` a `<roundcube>/plugins/` i afegeix `'outlook_fluent_prefs'` a `$config['plugins']`
    (opcional però recomanat: preferències al servidor, previsualització del cos i compatibilitat amb identity_switch).
-3. `$config['skin'] = 'outlook_fluent';` (o tria'l a Configuració > Preferències > Interfície d'usuari).
+3. `$config['skin'] = 'si_outlook_fluent';` (o tria'l a Configuració > Preferències > Interfície d'usuari).
 4. (Opcional) copia `plugins/outlook_fluent_prefs/config.inc.php.dist` a `config.inc.php` per canviar els valors per defecte.
 
 ## Estructura
 | Fitxer | Funció |
 |---|---|
 | `meta.json` | Hereta l'Elastic. |
-| `templates/includes/footer.html` | **Única plantilla sobreescrita**: la de l'Elastic + `js/outlook_fluent.js`. |
+| `templates/includes/footer.html` | **Única plantilla sobreescrita**: la de l'Elastic + `js/si_outlook_fluent.js`. |
 | `styles/styles.css` | Punt d'entrada: importa l'Elastic i els mòduls següents. |
 | `styles/of-tokens.css` | Variables `:root` (colors, mode fosc, accents, radis, ombres, tipografia). |
 | `styles/of-accent-map.css` | Blau de l'Elastic → `var(--of-accent)` (generat amb `tools/gen_accent_map.py`). |
@@ -39,7 +39,7 @@ Detalls: `bash install.sh --help`.
 | `styles/of-popups.css` | Menús (inclòs contextmenu), diàlegs, notificacions, TinyMCE. |
 | `styles/of-plugins.css` | mailtrack, authres_status, zipdownload, show_folder_size, managesieve, 2FA... |
 | `styles/embed.css` | Contingut incrustat (editor). |
-| `js/outlook_fluent.js` | Preferències (`data-of-*`), mode fosc, capçalera, ribbon, avatars, previsualització, panell ràpid, hamburguesa. |
+| `js/si_outlook_fluent.js` | Preferències (`data-of-*`), mode fosc, capçalera, ribbon, avatars, previsualització, panell ràpid, hamburguesa. |
 
 ## Preferències
 `data-of-theme` (light/dark/auto), `data-of-accent` (blue/green/purple/charcoal),

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# install.sh — instal·la o ACTUALITZA el tema outlook_fluent i el plugin outlook_fluent_prefs
+# install.sh — instal·la o ACTUALITZA el tema si_outlook_fluent i el plugin outlook_fluent_prefs
 #              en una instal·lació de Roundcube 1.7.x ja funcionant.
 #
 # El mateix script serveix per a les dues coses: si detecta que ja està instal·lat,
@@ -36,7 +36,7 @@
 # Què fa (instal·lació nova):
 #   1. Comprova que és una instal·lació de Roundcube 1.7.x amb el tema Elastic.
 #   2. Fa còpia de seguretat de config/config.inc.php i de les versions anteriors del tema/plugin
-#      a outlook_fluent-backups/<data>/ (fora de skins/ i plugins/).
+#      a si_outlook_fluent-backups/<data>/ (fora de skins/ i plugins/).
 #   3. Descarrega el repositori públic (o fa servir --source) i copia
 #      skins/outlook_fluent i plugins/outlook_fluent_prefs (sense enllaços simbòlics).
 #   4. Crea plugins/outlook_fluent_prefs/config.inc.php a partir del .dist si no existeix
@@ -46,9 +46,9 @@
 #   6. Valida la sintaxi PHP de la configuració; si falla, restaura la còpia de seguretat.
 #
 # Què fa (actualització, si ja està instal·lat):
-#   1. Compara la versió instal·lada (skins/outlook_fluent/VERSION, que l'script hi escriu en
+#   1. Compara la versió instal·lada (skins/si_outlook_fluent/VERSION, que l'script hi escriu en
 #      instal·lar) amb el fitxer VERSION de l'arrel del repositori.
-#   2. Si n'hi ha una de nova: desa la versió anterior a outlook_fluent-backups/<data>/,
+#   2. Si n'hi ha una de nova: desa la versió anterior a si_outlook_fluent-backups/<data>/,
 #      copia el tema i el plugin nous i conserva plugins/outlook_fluent_prefs/config.inc.php.
 #   3. No modifica config/config.inc.php (es manté l'opció triada en instal·lar, p. ex. --force-skin).
 #
@@ -56,10 +56,13 @@ set -euo pipefail
 
 REPO="siensis/siOutlook"
 BRANCH="main"
-SKIN="outlook_fluent"
+SKIN="si_outlook_fluent"
+LEGACY_SKIN="outlook_fluent"     # nom del tema fins a la 1.3.0: es migra automàticament
 PLUGIN="outlook_fluent_prefs"
-MARK_BEGIN="// >>> outlook_fluent (install.sh) — no editar aquest bloc a mà"
-MARK_END="// <<< outlook_fluent (install.sh)"
+MARK_BEGIN="// >>> si_outlook_fluent (install.sh) — no editar aquest bloc a mà"
+MARK_END="// <<< si_outlook_fluent (install.sh)"
+LEGACY_BEGIN="// >>> outlook_fluent (install.sh) — no editar aquest bloc a mà"
+LEGACY_END="// <<< outlook_fluent (install.sh)"
 
 FORCE_SKIN=0
 DEFAULT_SKIN=1
@@ -142,8 +145,8 @@ RC_ROOT="$(pwd)"
 CONFIG="$RC_ROOT/config/config.inc.php"
 STAMP="$(date +%Y%m%d-%H%M%S)-$$"
 # Les còpies de les versions anteriors van fora de skins/ i plugins/: Roundcube mostraria
-# una carpeta "skins/outlook_fluent.bak" com un tema més al selector d'aparença.
-BACKUP_DIR="$RC_ROOT/outlook_fluent-backups/$STAMP"
+# una carpeta "skins/si_outlook_fluent.bak" com un tema més al selector d'aparença.
+BACKUP_DIR="$RC_ROOT/si_outlook_fluent-backups/$STAMP"
 
 # --- 1. comprovacions ------------------------------------------------------------
 info "Comprovant la instal·lació de Roundcube a $RC_ROOT"
@@ -213,6 +216,8 @@ write_config() {
     local add="$1" backup="$BACKUP_DIR/config.inc.php" tmp begin="$MARK_BEGIN" end="$MARK_END" blockfn=config_block
     if [ "${2:-}" = "sl" ]; then
         begin="$SL_BEGIN"; end="$SL_END"; blockfn=sl_config_block
+    elif [ "${2:-}" = "legacy" ]; then
+        begin="$LEGACY_BEGIN"; end="$LEGACY_END"
     fi
     if [ "$DRY_RUN" -eq 1 ]; then
         printf '    [dry-run] còpia de seguretat: %s\n' "$backup"
@@ -299,26 +304,27 @@ remove_cron() {
 
 # --- desinstal·lació ---------------------------------------------------------------
 if [ "$UNINSTALL" -eq 1 ]; then
-    info "Desinstal·lant outlook_fluent"
+    info "Desinstal·lant si_outlook_fluent"
     confirm "Es traurà la configuració afegida i s'esborraran skins/$SKIN, plugins/$PLUGIN i plugins/$SL_PLUGIN si hi és (amb còpia). Continuar?"
     write_config 0
+    if grep -qF "$LEGACY_BEGIN" "$CONFIG"; then write_config 0 legacy; fi
     if grep -qF "$SL_BEGIN" "$CONFIG"; then write_config 0 sl; fi
     remove_cron
-    for dir in "skins/$SKIN" "plugins/$PLUGIN" "plugins/$SL_PLUGIN"; do
+    for dir in "skins/$SKIN" "skins/$LEGACY_SKIN" "plugins/$PLUGIN" "plugins/$SL_PLUGIN"; do
         if [ -d "$RC_ROOT/$dir" ]; then
             run mkdir -p "$BACKUP_DIR/$(dirname "$dir")"
             run mv "$RC_ROOT/$dir" "$BACKUP_DIR/$dir"
-            ok "$dir → outlook_fluent-backups/$STAMP/$dir"
+            ok "$dir → si_outlook_fluent-backups/$STAMP/$dir"
         fi
     done
     info "Fet. Els usuaris tornen al tema per defecte de la configuració (elastic si no n'hi ha cap altre)."
-    warn "Si algun usuari tenia 'outlook_fluent' desat com a tema propi, Roundcube li mostrarà el tema per defecte."
+    warn "Si algun usuari tenia '$SKIN' desat com a tema propi, Roundcube li mostrarà el tema per defecte."
     warn "si_send_later: la taula 'si_send_later' i la carpeta Programats dels usuaris no s'esborren."
     exit 0
 fi
 
 [ -d "$RC_ROOT/skins/elastic" ] && [ -f "$RC_ROOT/skins/elastic/styles/styles.min.css" ] \
-    || die "Falta el tema Elastic (skins/elastic): outlook_fluent en depèn."
+    || die "Falta el tema Elastic (skins/elastic): $SKIN en depèn."
 ok "Tema Elastic present"
 
 # --- 2. obtenir els fitxers ---------------------------------------------------------
@@ -383,7 +389,17 @@ INSTALLED_VERSION="$(read_version "$RC_ROOT/skins/$SKIN/VERSION")"
 HAS_BLOCK=0
 if grep -qF "$MARK_BEGIN" "$CONFIG"; then HAS_BLOCK=1; fi
 
-if [ -d "$RC_ROOT/skins/$SKIN" ] || [ -d "$RC_ROOT/plugins/$PLUGIN" ] || [ "$HAS_BLOCK" -eq 1 ]; then
+# Instal·lació amb el nom antic del tema (outlook_fluent, fins a la 1.3.0)?
+LEGACY=0
+if [ -d "$RC_ROOT/skins/$LEGACY_SKIN" ] || grep -qF "$LEGACY_BEGIN" "$CONFIG" \
+    || grep -qE "^[[:space:]]*\\\$config\[['\"]skin['\"]\][[:space:]]*=[[:space:]]*['\"]$LEGACY_SKIN['\"]" "$CONFIG" \
+    || grep -qE "['\"]$LEGACY_SKIN:" "$CONFIG"; then
+    LEGACY=1
+    if grep -qF "$LEGACY_BEGIN" "$CONFIG"; then HAS_BLOCK=1; fi
+    [ -n "$INSTALLED_VERSION" ] || INSTALLED_VERSION="$(read_version "$RC_ROOT/skins/$LEGACY_SKIN/VERSION")"
+fi
+
+if [ -d "$RC_ROOT/skins/$SKIN" ] || [ -d "$RC_ROOT/plugins/$PLUGIN" ] || [ "$HAS_BLOCK" -eq 1 ] || [ "$LEGACY" -eq 1 ]; then
     INSTALLED=1
     [ -n "$INSTALLED_VERSION" ] || INSTALLED_VERSION="anterior a 1.1.0"
 else
@@ -397,7 +413,7 @@ version_lt() {
 }
 
 UP_TO_DATE=0
-if [ "$INSTALLED" -eq 1 ] && [ "$INSTALLED_VERSION" = "$NEW_VERSION" ]; then
+if [ "$INSTALLED" -eq 1 ] && [ "$INSTALLED_VERSION" = "$NEW_VERSION" ] && [ "$LEGACY" -eq 0 ]; then
     UP_TO_DATE=1
 fi
 
@@ -411,11 +427,14 @@ if [ "$CHECK_ONLY" -eq 1 ]; then
     else
         info "Hi ha una versió nova: executa l'script sense --check per actualitzar."
     fi
+    if [ "$LEGACY" -eq 1 ]; then
+        info "Instal·lació amb el nom antic del tema ($LEGACY_SKIN): en actualitzar es migrarà a $SKIN."
+    fi
     exit 0
 fi
 
 if [ "$WANT_UPDATE" -eq 1 ] && [ "$INSTALLED" -eq 0 ]; then
-    die "--update: outlook_fluent no està instal·lat en aquest Roundcube (executa l'script sense --update)."
+    die "--update: $SKIN no està instal·lat en aquest Roundcube (executa l'script sense --update)."
 fi
 
 if [ "$INSTALLED" -eq 1 ] && [ "$RECONFIGURE" -eq 0 ]; then
@@ -449,12 +468,15 @@ else
     printf '    Tema per defecte:     %s\n' "$([ "$DEFAULT_SKIN" -eq 1 ] && echo "$SKIN" || echo "sense canvis")"
     printf '    Imposar a tothom:     %s\n' "$([ "$FORCE_SKIN" -eq 1 ] && echo "sí (dont_override)" || echo "no")"
 fi
+if [ "$LEGACY" -eq 1 ]; then
+    printf '    Migració:             tema %s → %s (carpeta, config/config.inc.php i preferències dels usuaris)\n' "$LEGACY_SKIN" "$SKIN"
+fi
 printf '    Enviament programat:  %s\n' "$([ "$SEND_LATER" -eq 1 ] && { [ "$SL_NEW" -eq 1 ] && echo "s'instal·la (si_send_later + cron)" || echo "s'actualitza (si_send_later)"; } || echo "no")"
 echo
 if [ "$MODE" = "update" ]; then
-    confirm "Actualitzar outlook_fluent a la versió $NEW_VERSION?"
+    confirm "Actualitzar $SKIN a la versió $NEW_VERSION?"
 else
-    confirm "Instal·lar outlook_fluent?"
+    confirm "Instal·lar $SKIN?"
 fi
 
 # --- 3/4. copiar tema i plugin ------------------------------------------------------
@@ -472,7 +494,7 @@ install_dir() {
         fi
         run mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
         run mv "$dst" "$BACKUP_DIR/$rel"
-        ok "Versió anterior desada a outlook_fluent-backups/$STAMP/$rel"
+        ok "Versió anterior desada a si_outlook_fluent-backups/$STAMP/$rel"
     fi
     run cp -R "$SRC/$rel" "$dst"
     if [ -n "$keep_cfg" ]; then
@@ -483,6 +505,83 @@ install_dir() {
     run chown -R "$OWNER" "$dst" 2> /dev/null || warn "No s'ha pogut canviar el propietari de $rel a $OWNER"
     ok "Copiat $rel"
 }
+
+# --- migració del nom antic del tema (outlook_fluent → si_outlook_fluent) ----------------
+migrate_legacy() {
+    info "Migrant la instal·lació de $LEGACY_SKIN a $SKIN"
+    local backup="$BACKUP_DIR/config.inc.php" tmp php n
+
+    # 1. config/config.inc.php: marques del bloc, tema per defecte i claus de skin_logo
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '    [dry-run] config.inc.php: %s → %s (bloc, $config['"'"'skin'"'"'] i skin_logo)\n' "$LEGACY_SKIN" "$SKIN"
+    else
+        mkdir -p "$BACKUP_DIR"
+        if [ ! -f "$backup" ]; then cp -p "$CONFIG" "$backup"; ok "Còpia de seguretat: $backup"; fi
+        tmp="$(mktemp)"
+        OLD_B="$LEGACY_BEGIN" OLD_E="$LEGACY_END" NEW_B="$MARK_BEGIN" NEW_E="$MARK_END" OLD="$LEGACY_SKIN" NEW="$SKIN" SQ="'" awk '
+            index($0, ENVIRON["OLD_B"]) == 1 { print ENVIRON["NEW_B"]; next }
+            index($0, ENVIRON["OLD_E"]) == 1 { print ENVIRON["NEW_E"]; next }
+            {
+                line = $0
+                sq = ENVIRON["SQ"]; q = "[\"" sq "]"
+                if (line ~ "^[[:space:]]*\\$config\\[" q "skin" q "\\][[:space:]]*=[[:space:]]*" q ENVIRON["OLD"] q)
+                    sub(ENVIRON["OLD"], ENVIRON["NEW"], line)
+                gsub(sq ENVIRON["OLD"] ":", sq ENVIRON["NEW"] ":", line)
+                gsub("\"" ENVIRON["OLD"] ":", "\"" ENVIRON["NEW"] ":", line)
+                print line
+            }' "$CONFIG" > "$tmp"
+        cat "$tmp" > "$CONFIG"
+        rm -f "$tmp"
+        if ! "$PHP_BIN" -l "$CONFIG" > /dev/null 2>&1; then
+            cp -p "$backup" "$CONFIG"
+            die "La configuració migrada té errors de sintaxi PHP. S'ha restaurat la còpia de seguretat."
+        fi
+        ok "config/config.inc.php: $LEGACY_SKIN → $SKIN (validat amb php -l)"
+    fi
+
+    # 2. La carpeta antiga del tema surt de skins/ (si no, el selector mostraria dos temes)
+    if [ -d "$RC_ROOT/skins/$LEGACY_SKIN" ]; then
+        run mkdir -p "$BACKUP_DIR/skins"
+        run mv "$RC_ROOT/skins/$LEGACY_SKIN" "$BACKUP_DIR/skins/$LEGACY_SKIN"
+        ok "skins/$LEGACY_SKIN → si_outlook_fluent-backups/$STAMP/skins/$LEGACY_SKIN"
+    fi
+
+    # 3. Usuaris que tenien el tema desat a les seves preferències
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '    [dry-run] preferències dels usuaris: skin %s → %s\n' "$LEGACY_SKIN" "$SKIN"
+        return 0
+    fi
+    php="$(mktemp --suffix=.php)"
+    cat > "$php" << 'PHPEOF'
+<?php
+define('INSTALL_PATH', rtrim($argv[1], '/') . '/');
+require INSTALL_PATH . 'program/include/clisetup.php';
+$db = rcube::get_instance()->get_dbh();
+$t = $db->table_name('users', true);
+$res = $db->query("SELECT user_id, preferences FROM {$t} WHERE preferences LIKE ?", '%' . $argv[2] . '%');
+$n = 0;
+while ($res && ($row = $db->fetch_assoc($res))) {
+    $p = @unserialize((string) $row['preferences']);
+    if (is_array($p) && ($p['skin'] ?? null) === $argv[2]) {
+        $p['skin'] = $argv[3];
+        $db->query("UPDATE {$t} SET preferences = ? WHERE user_id = ?", serialize($p), $row['user_id']);
+        $n++;
+    }
+}
+echo $db->is_error() ? 'error' : $n;
+PHPEOF
+    chmod 644 "$php"
+    n="$(as_owner "$PHP_BIN" "$php" "$RC_ROOT" "$LEGACY_SKIN" "$SKIN" 2> /dev/null || echo error)"
+    rm -f "$php"
+    case "$n" in
+        ''|*[!0-9]*) warn "No s'han pogut actualitzar les preferències dels usuaris: qui tingués '$LEGACY_SKIN' veurà el tema per defecte." ;;
+        *) ok "Preferències dels usuaris: $n amb el tema $LEGACY_SKIN → $SKIN" ;;
+    esac
+}
+
+if [ "$LEGACY" -eq 1 ]; then
+    migrate_legacy
+fi
 
 info "Copiant el tema i el plugin"
 install_dir "skins/$SKIN"
