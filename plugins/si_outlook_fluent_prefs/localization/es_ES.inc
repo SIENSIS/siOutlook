@@ -25,3 +25,13 @@ $labels['layout_focus'] = 'Vista enfocada / compacta';
 $labels['density'] = 'Densidad de la lista';
 $labels['density_comfortable'] = 'Cómoda (con vista previa)';
 $labels['density_compact'] = 'Compacta';
+
+// Botons d'acció del missatge que es llegeix
+$labels['act_toolbar'] = 'Acciones del mensaje';
+$labels['act_reply'] = 'Responder';
+$labels['act_replyall'] = 'Responder a todos';
+$labels['act_forward'] = 'Reenviar';
+$labels['act_delete'] = 'Eliminar';
+$labels['act_archive'] = 'Archivar';
+$labels['act_unread'] = 'Marcar como no leído';
+$labels['act_read'] = 'Marcar como leído';

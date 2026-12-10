@@ -1,5 +1,5 @@
 /* si_outlook_fluent — estils del contingut incrustat (editor HTML, cos del missatge) */
-@import url("../../elastic/styles/embed.min.css?v=1.5.0");
+@import url("../../elastic/styles/embed.min.css?v=1.6.0");
 
 body {
 	font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;

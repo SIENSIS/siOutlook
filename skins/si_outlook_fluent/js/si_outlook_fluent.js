@@ -42,9 +42,9 @@
      * aquests són el recurs quan el plugin no està actiu)
      * ------------------------------------------------------------------ */
     var TEXTS = {
-        ca: { menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença', newmail: 'Correu nou', folders: 'Carpetes', otheraccounts: 'no llegits en altres comptes', unreadtotal: 'no llegits en total' },
-        es: { menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia', newmail: 'Correo nuevo', folders: 'Carpetas', otheraccounts: 'no leídos en otras cuentas', unreadtotal: 'no leídos en total' },
-        en: { menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance', newmail: 'New mail', folders: 'Folders', otheraccounts: 'unread in other accounts', unreadtotal: 'unread in total' },
+        ca: { act_toolbar: 'Accions del missatge', act_reply: 'Respon', act_replyall: 'Respon a tots', act_forward: 'Reenvia', act_delete: 'Suprimeix', act_archive: 'Arxiva', act_unread: 'Marca com a no llegit', act_read: 'Marca com a llegit', menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença', newmail: 'Correu nou', folders: 'Carpetes', otheraccounts: 'no llegits en altres comptes', unreadtotal: 'no llegits en total' },
+        es: { act_toolbar: 'Acciones del mensaje', act_reply: 'Responder', act_replyall: 'Responder a todos', act_forward: 'Reenviar', act_delete: 'Eliminar', act_archive: 'Archivar', act_unread: 'Marcar como no leído', act_read: 'Marcar como leído', menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia', newmail: 'Correo nuevo', folders: 'Carpetas', otheraccounts: 'no leídos en otras cuentas', unreadtotal: 'no leídos en total' },
+        en: { act_toolbar: 'Message actions', act_reply: 'Reply', act_replyall: 'Reply all', act_forward: 'Forward', act_delete: 'Delete', act_archive: 'Archive', act_unread: 'Mark as unread', act_read: 'Mark as read', menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance', newmail: 'New mail', folders: 'Folders', otheraccounts: 'unread in other accounts', unreadtotal: 'unread in total' },
     };
 
     function t(key) {
@@ -882,6 +882,121 @@
     }
 
     /* ------------------------------------------------------------------ *
+     * Botons d'acció dins del missatge que es llegeix (com l'Outlook web, D-021):
+     * a la capçalera, només icones (amb title): Respon, Respon a tots, Reenvia |
+     * Suprimeix, Arxiva, Marca com a no llegit; i, sota el cos, Respon / Respon a tots /
+     * Reenvia amb text. A la previsualització les ordres les executa la finestra principal
+     * (actuen sobre el missatge seleccionat, que és el que es veu); a la vista completa
+     * (_action=show), aquesta mateixa.
+     * ------------------------------------------------------------------ */
+    function message_target() {
+        try {
+            if (rcmail.env.action == 'preview' && parent !== window && parent.rcmail
+                && parent.rcmail.env.task == 'mail' && parent.rcmail.message_list) {
+                return parent.rcmail;
+            }
+        } catch (e) { /* origen diferent */ }
+
+        return rcmail;
+    }
+
+    function message_is_unread(rc) {
+        var row = rc.message_list && rc.message_list.rows && rc.message_list.rows[rcmail.env.uid];
+
+        return !!(row && row.unread);
+    }
+
+    function init_message_actions() {
+        var header = $('#message-header > .header');
+
+        if (!header.length || !rcmail.env.uid || header.find('.of-msg-actions').length) {
+            return;
+        }
+
+        // Correus que encara no s'han enviat (Programats) o esborranys: no tenen sentit aquí
+        if (rcmail.env.mailbox && (rcmail.env.mailbox == rcmail.env.drafts_mailbox
+            || rcmail.env.mailbox == rcmail.env.si_send_later_mbox)) {
+            return;
+        }
+
+        var rc = message_target(),
+            enabled = function (cmd) {
+                return !!(rc.commands && rc.commands[cmd]);
+            },
+            run = function (cmd, prop) {
+                if (!enabled(cmd)) {
+                    return;
+                }
+                rc.command(cmd, prop || '');
+            },
+            make = function (cls, key, onclick, with_text) {
+                var a = $('<a href="#" role="button" class="of-act">')
+                    .addClass('of-act-' + cls)
+                    .attr({ title: t(key), 'aria-label': t(key) })
+                    .on('click', function (e) {
+                        e.preventDefault();
+                        onclick($(this));
+                    });
+
+                if (with_text) {
+                    a.append($('<span class="inner">').text(t(key)));
+                }
+
+                return a;
+            },
+            bar = $('<div class="of-msg-actions" role="toolbar">').attr('aria-label', t('act_toolbar')),
+            reply_buttons = function (with_text) {
+                return [
+                    make('reply', 'act_reply', function () { run('reply'); }, with_text),
+                    make('replyall', 'act_replyall', function () { run('reply-all'); }, with_text),
+                    make('forward', 'act_forward', function () { run('forward'); }, with_text),
+                ];
+            },
+            unread = make('unread', 'act_unread', function (btn) {
+                var to_unread = !btn.hasClass('of-act-read');
+
+                if (rc === rcmail) {
+                    rcmail.command('mark', to_unread ? 'unread' : 'read');
+                } else {
+                    rc.mark_message(to_unread ? 'unread' : 'read', rcmail.env.uid);
+                }
+                set_unread_state(to_unread);
+            }),
+            set_unread_state = function (is_unread) {
+                var key = is_unread ? 'act_read' : 'act_unread';
+
+                unread.toggleClass('of-act-read', is_unread).attr({ title: t(key), 'aria-label': t(key) });
+            };
+
+        bar.append(reply_buttons(false))
+            .append('<span class="of-act-sep" aria-hidden="true"></span>')
+            .append(make('delete', 'act_delete', function () { run('delete'); }));
+
+        if (rc.env.archive_folder && rcmail.env.mailbox != rc.env.archive_folder) {
+            bar.append(make('archive', 'act_archive', function () { run('plugin.archive'); }));
+        }
+
+        bar.append(unread);
+        set_unread_state(message_is_unread(rc));
+        header.addClass('of-has-actions').prepend(bar);
+
+        // Barra de resposta sota el cos del missatge
+        if (!$('.of-msg-replybar').length && $('#messagebody').length) {
+            $('<div class="of-msg-replybar">').append(reply_buttons(true)).insertAfter('#messagebody');
+        }
+
+        // Ordres no disponibles (p. ex. sense identitat per reenviar): botó desactivat
+        bar.add('.of-msg-replybar').find('a.of-act').each(function () {
+            var cmd = { reply: 'reply', replyall: 'reply-all', forward: 'forward', delete: 'delete', archive: 'plugin.archive' }[
+                (this.className.match(/of-act-(\w+)/) || [])[1]];
+
+            if (cmd && !enabled(cmd)) {
+                $(this).addClass('disabled').attr('aria-disabled', 'true');
+            }
+        });
+    }
+
+    /* ------------------------------------------------------------------ *
      * Inici
      * ------------------------------------------------------------------ */
     /* ------------------------------------------------------------------ *
@@ -945,6 +1060,10 @@
 
     $(function () {
         build_topbar();
+
+        if (rcmail.env.task == 'mail' && (rcmail.env.action == 'preview' || rcmail.env.action == 'show')) {
+            init_message_actions();
+        }
 
         if (is_frame) {
             return;

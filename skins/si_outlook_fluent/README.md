@@ -39,7 +39,8 @@ Detalls: `bash install.sh --help`.
 | `styles/of-popups.css` | Menús (inclòs contextmenu), diàlegs, notificacions, TinyMCE. |
 | `styles/of-plugins.css` | mailtrack, authres_status, zipdownload, show_folder_size, managesieve, 2FA... |
 | `styles/embed.css` | Contingut incrustat (editor). |
-| `js/si_outlook_fluent.js` | Preferències (`data-of-*`), mode fosc, capçalera, ribbon, avatars, previsualització, panell ràpid, hamburguesa. |
+| `js/si_outlook_fluent.js` | Preferències (`data-of-*`), mode fosc, capçalera, ribbon, avatars, previsualització, panell ràpid, hamburguesa, botons d'acció del missatge. |
+| `styles/of-message.css` | Botons d'acció dins del missatge que es llegeix (capçalera i sota el cos). |
 
 ## Preferències
 `data-of-theme` (light/dark/auto), `data-of-accent` (blue/green/purple/charcoal),
