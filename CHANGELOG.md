@@ -12,6 +12,16 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.6.0 — 2026-12-10
+
+### Afegit
+- **Botons d'acció dins del missatge que es llegeix** (com l'Outlook web), al panell de lectura lateral o
+  inferior i a la vista completa: a la capçalera, al costat del remitent i la data, les icones de
+  **Respon**, **Respon a tots**, **Reenvia** | **Suprimeix**, **Arxiva** (si hi ha carpeta d'arxiu) i
+  **Marca com a no llegit / llegit**, només amb icona i el nom en passar-hi el ratolí. Sota el cos del
+  missatge, els botons **Respon**, **Respon a tots** i **Reenvia** amb text.
+- No surten als esborranys ni als correus de Programats. Al mòbil van sota l'assumpte.
+
 ## 1.5.0 — 2026-12-09
 
 ### Canviat

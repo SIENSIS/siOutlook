@@ -97,7 +97,15 @@ class si_outlook_fluent_prefs extends rcube_plugin
                 'si_outlook_fluent_prefs.density',
                 'si_outlook_fluent_prefs.density_comfortable',
                 'si_outlook_fluent_prefs.density_compact',
-                'si_outlook_fluent_prefs.allsettings'
+                'si_outlook_fluent_prefs.allsettings',
+                'si_outlook_fluent_prefs.act_toolbar',
+                'si_outlook_fluent_prefs.act_reply',
+                'si_outlook_fluent_prefs.act_replyall',
+                'si_outlook_fluent_prefs.act_forward',
+                'si_outlook_fluent_prefs.act_delete',
+                'si_outlook_fluent_prefs.act_archive',
+                'si_outlook_fluent_prefs.act_unread',
+                'si_outlook_fluent_prefs.act_read'
             );
         }
 

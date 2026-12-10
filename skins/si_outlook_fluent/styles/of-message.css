@@ -1,0 +1,135 @@
+/*
+ * si_outlook_fluent — botons d'acció dins del missatge que es llegeix (D-021)
+ * Capçalera: només icones (title amb el nom), com l'Outlook web. Sota el cos: Respon /
+ * Respon a tots / Reenvia amb text. Els crea js/si_outlook_fluent.js (init_message_actions).
+ */
+
+:root body #message-header > .header.of-has-actions {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+:root body #message-header > .header.of-has-actions > .header-content {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+:root body #message-header .of-msg-actions {
+	order: 99;
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin-left: auto;
+	padding-top: 2px;
+}
+
+:root body .of-act-sep {
+	width: 1px;
+	height: 20px;
+	margin: 0 6px;
+	background: var(--of-divider);
+}
+
+/* Botó d'icona */
+:root body #message-header a.of-act {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: var(--of-radius-s);
+	color: var(--of-text-3);
+	text-decoration: none;
+	transition: background-color .12s ease, color .12s ease;
+}
+
+:root body a.of-act:before {
+	font-family: 'Icons';
+	font-weight: 900;
+	font-size: 15px;
+	line-height: 1;
+}
+
+:root body a.of-act-reply:before { content: "\f3e5"; }
+:root body a.of-act-replyall:before { content: "\f122"; }
+:root body a.of-act-forward:before { content: "\f064"; }
+:root body a.of-act-delete:before { content: "\f2ed"; }
+:root body a.of-act-archive:before { content: "\f187"; }
+:root body a.of-act-unread:before { content: "\f0e0"; }
+:root body a.of-act-unread.of-act-read:before { content: "\f2b6"; }
+
+/* Respondre en el color d'accent, com l'Outlook (lila/blau a l'original) */
+:root body a.of-act-reply:before,
+:root body a.of-act-replyall:before,
+:root body a.of-act-forward:before {
+	color: var(--of-accent);
+}
+
+:root body #message-header a.of-act:hover {
+	background: var(--of-surface-hover);
+	color: var(--of-text);
+}
+
+:root body #message-header a.of-act:active {
+	background: var(--of-surface-pressed);
+}
+
+:root body #message-header a.of-act-delete:hover {
+	color: var(--of-danger);
+}
+
+:root body a.of-act:focus-visible {
+	outline: 2px solid var(--of-accent);
+	outline-offset: 1px;
+}
+
+:root body a.of-act.disabled {
+	opacity: .4;
+	pointer-events: none;
+}
+
+/* Barra de resposta sota el cos */
+:root body .of-msg-replybar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 20px 0 12px;
+}
+
+:root body .of-msg-replybar a.of-act {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 32px;
+	padding: 0 14px;
+	border: 1px solid var(--of-border-strong);
+	border-radius: var(--of-radius-s);
+	background: var(--of-surface);
+	color: var(--of-text);
+	font-size: var(--of-font-size-300, .875rem);
+	text-decoration: none;
+}
+
+:root body .of-msg-replybar a.of-act:hover {
+	background: var(--of-surface-hover);
+	border-color: var(--of-border-strong);
+}
+
+:root body .of-msg-replybar a.of-act:active {
+	background: var(--of-surface-pressed);
+}
+
+/* Mòbil: els botons de la capçalera passen a sota de l'assumpte (l'Elastic ja hi té la barra inferior) */
+@media (max-width: 480px) {
+	:root body #message-header > .header.of-has-actions {
+		flex-wrap: wrap;
+	}
+
+	:root body #message-header .of-msg-actions {
+		order: 0;
+		width: 100%;
+		margin-left: 0;
+	}
+}
