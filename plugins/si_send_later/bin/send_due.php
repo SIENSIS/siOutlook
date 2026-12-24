@@ -45,9 +45,15 @@ if (!$queue->ensure_schema()) {
 }
 
 // Un sol procés alhora
-$lock = fopen(rtrim($rcube->config->get('temp_dir', sys_get_temp_dir()), '/') . '/si_send_later.lock', 'c');
-if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
-    exit(0);
+$lock_file = rtrim($rcube->config->get('temp_dir', sys_get_temp_dir()), '/') . '/si_send_later.lock';
+$lock = @fopen($lock_file, 'c');
+if (!$lock) {
+    // Sense el fitxer de bloqueig no s'envia res: que quedi constància (p. ex. permisos)
+    rcube::write_log('si_send_later', 'No es pot obrir ' . $lock_file . ' (permisos?): no s\'ha enviat res');
+    exit(1);
+}
+if (!flock($lock, LOCK_EX | LOCK_NB)) {
+    exit(0); // un altre procés ja hi treballa
 }
 
 $verbose = in_array('-v', $argv ?? []);

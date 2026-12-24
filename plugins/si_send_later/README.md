@@ -61,13 +61,32 @@ Vegeu `config.inc.php.dist` (copieu a `config.inc.php` només el que vulgueu can
 | `si_send_later_retries` / `_retry_wait` | `3` / `300` | Reintents si falla i segons entre reintents. |
 | `si_send_later_batch` | `50` | Màxim de correus per execució. |
 | `si_send_later_keep_days` | `60` | Dies que es guarda el registre d'un correu enviat que encara no ha passat a Enviats. |
+| `si_send_later_max_size` | `0` | Mida màxima d'un correu programat, en bytes (0 = només els límits del servidor, que es comproven sempre). |
 
 ## Registre
 
 Cada enviament s'anota a `logs/si_send_later` de Roundcube. Per provar-ho a mà: `php bin/send_due.php -v`.
 
+## Seguretat i límits
+
+- **Remitent:** el cron envia sense autenticar-se, de manera que les restriccions del servidor SMTP
+  (p. ex. que el remitent coincideixi amb l'usuari) no s'apliquen. El plugin només deixa programar amb
+  una identitat de l'usuari a Roundcube, com fa Roundcube en enviar; si els usuaris poden posar
+  qualsevol adreça a les seves identitats (`identities_level` 0 o 2), també podran programar-hi. Per
+  evitar-ho, `identities_level` 1 o 3 a `config/config.inc.php`.
+- **Mida:** abans de programar es calcula la mida del correu i es compara amb la memòria de PHP, amb
+  `max_allowed_packet` (MySQL/MariaDB) i amb `si_send_later_max_size`. Si no hi cap, l'usuari veu un avís
+  i el pot enviar ara.
+- **Esborrar des d'un altre programa:** el cron no té la contrasenya de l'usuari i no pot mirar la
+  bústia. Si un correu programat s'esborra o es mou fora de Programats des del mòbil o un altre
+  programa, l'enviament es cancel·la el proper cop que l'usuari tingui el webmail obert (amb un avís).
+  Si no l'obre abans de l'hora, **s'enviarà igualment**: per aturar-lo amb seguretat, cal cancel·lar-lo
+  des del webmail.
+- **Tasca de cron:** s'ha d'executar amb l'usuari del servidor web, mai com a root.
+- **Contingut:** fins que s'envia, el correu sencer (amb els adjunts) es desa a la taula `si_send_later`
+  de la base de dades, igual de protegit que la resta de dades de Roundcube.
+
 ## Limitacions
 
 - A la vista de mòbil, el botó Envia més tard no surt a la barra inferior de la redacció.
-- Els correus es guarden a la base de dades (en brut, amb els adjunts) fins que s'envien.
 - Les adreces d'un altre servidor que es fan servir amb identity_switch no es poden enviar sense autenticar.

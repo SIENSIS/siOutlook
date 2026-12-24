@@ -25,3 +25,9 @@ $messages['errorpast'] = 'Elige una hora como mínimo dentro de un minuto.';
 $messages['errorqueue'] = 'No se ha podido guardar en la cola de envío.';
 $messages['errorfolder'] = 'No se ha podido crear la carpeta Programados.';
 $messages['failednotice'] = 'No se ha podido enviar el mensaje programado "$subject". Lo encontrarás en Programados.';
+
+// Revisió de seguretat (1.6.1)
+$messages['errordate'] = 'La fecha de envío no es válida.';
+$messages['errorfrom'] = 'No se puede programar con este remitente: debe ser una de tus identidades.';
+$messages['errortoobig'] = 'El mensaje (unos $size) es demasiado grande para programarlo en este servidor (máximo unos $max). Envíalo ahora o quítale adjuntos.';
+$messages['removednotice'] = 'Se ha cancelado el envío programado de "$subject" porque ya no está en Programados.';

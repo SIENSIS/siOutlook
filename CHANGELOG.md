@@ -12,6 +12,37 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.6.1 — 2026-12-24
+
+Revisió de seguretat de `si_send_later` (informe d'un usuari i revisió pròpia).
+
+### Seguretat
+- **Una altra web podia aturar enviaments programats (CSRF).** La cancel·lació en moure o esborrar
+  des de Programats es feia al hook `startup`, abans que Roundcube comprovés el testimoni de la petició:
+  la resposta era 403 però la cua ja s'havia buidat. Ara es fa al hook `ready`, després de la comprovació
+  i només amb la sessió autenticada.
+- El remitent d'un correu programat ha de ser una identitat de l'usuari (comprovació al servidor, a més
+  de la de Roundcube), perquè el cron envia sense autenticar-se.
+- La cerca IMAP per Message-ID va entre cometes (abans només se'n treien els salts de línia).
+- **install.sh** no instal·la mai la tasca de cron com a root: fa servir l'usuari del servidor web
+  (propietari de `temp/` o `logs/`). Si no el pot saber, no la instal·la i diu com fer-ho. Les tasques ja
+  instal·lades es tornen a escriure amb l'usuari correcte.
+  Si una tasca anterior s'executava com a root, la treu i torna a donar a l'usuari del web el fitxer de
+  bloqueig i el registre que havia deixat de root (si no, el cron no podia enviar res).
+
+### Corregit
+- **Adjunts grans:** abans de programar es calcula la mida del correu i es compara amb la memòria de PHP,
+  `max_allowed_packet` (MySQL/MariaDB) i la nova opció `si_send_later_max_size`. Si no hi cap, l'usuari
+  veu un avís clar en lloc d'una pàgina d'error.
+- **Esborrar des del mòbil o un altre programa:** si un correu programat ja no és a Programats, l'enviament
+  es cancel·la el proper cop que l'usuari té el webmail obert (amb un avís). Sense obrir-lo abans de
+  l'hora, s'envia igualment (documentat al README).
+- **install.sh** creava `plugins/si_send_later/config.inc.php` sense `$config` i Roundcube ho anotava com
+  a error a cada petició. Ara el crea bé i repara els que ja hi ha.
+- Dates d'enviament més enllà del 2038 (no caben a la columna de la base de dades): ara es rebutgen amb
+  un avís.
+- El cron deixa constància al registre si no pot obrir el fitxer de bloqueig (abans s'aturava sense dir res).
+
 ## 1.6.0 — 2026-12-10
 
 ### Afegit

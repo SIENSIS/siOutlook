@@ -198,6 +198,29 @@ class si_send_later_queue
         return $rows;
     }
 
+    /**
+     * Pendents d'enviar d'un compte creats abans de $before (per comprovar que encara són a Programats)
+     */
+    public function queued_for($user_id, $imap_user, $before)
+    {
+        if (!$this->ensure_schema()) {
+            return [];
+        }
+
+        $res = $this->db->query(
+            "SELECT id, message_id, subject FROM {$this->table()}"
+            . " WHERE user_id = ? AND imap_user = ? AND status = 'queued' AND created_at < ?",
+            (int) $user_id, (string) $imap_user, (int) $before
+        );
+
+        $rows = [];
+        while ($row = $this->db->fetch_assoc($res)) {
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
     public function delete($id)
     {
         $this->db->query("DELETE FROM {$this->table()} WHERE id = ?", (int) $id);

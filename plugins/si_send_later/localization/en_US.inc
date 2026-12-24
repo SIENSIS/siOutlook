@@ -25,3 +25,9 @@ $messages['errorpast'] = 'Pick a time at least one minute from now.';
 $messages['errorqueue'] = 'Could not save to the sending queue.';
 $messages['errorfolder'] = 'Could not create the Scheduled folder.';
 $messages['failednotice'] = 'The scheduled message "$subject" could not be sent. You will find it in Scheduled.';
+
+// Revisió de seguretat (1.6.1)
+$messages['errordate'] = 'The send date is not valid.';
+$messages['errorfrom'] = 'This sender can\'t be used for scheduling: it must be one of your identities.';
+$messages['errortoobig'] = 'The message (about $size) is too large to schedule on this server (about $max at most). Send it now or remove some attachments.';
+$messages['removednotice'] = 'The scheduled sending of "$subject" has been canceled because it is no longer in Scheduled.';

@@ -24,6 +24,12 @@ class si_send_later extends rcube_plugin
 {
     public $task = 'mail';
 
+    /** Data màxima: la columna és INTEGER (32 bits a MySQL/MariaDB) */
+    public const MAX_TS = 2147483647;
+
+    /** Un correu programat que ja no és a Programats no es cancel·la fins passat aquest marge (s) */
+    private const MISSING_GRACE = 120;
+
     /** @var rcmail */
     private $rc;
 
@@ -52,7 +58,9 @@ class si_send_later extends rcube_plugin
         $this->add_hook('message_body_prefix', [$this, 'message_body_prefix']);
         $this->add_hook('messages_list', [$this, 'messages_list']);
         $this->add_hook('refresh', [$this, 'refresh']);
-        $this->add_hook('startup', [$this, 'startup']);
+        // 'ready' i no 'startup': Roundcube l'executa després d'autenticar la sessió i de comprovar
+        // el testimoni de la petició (CSRF). Amb 'startup', una altra web podia buidar la cua.
+        $this->add_hook('ready', [$this, 'ready']);
 
         $this->register_action('plugin.si_send_later.cancel', [$this, 'action_cancel']);
         $this->register_action('plugin.si_send_later.reschedule', [$this, 'action_reschedule']);
@@ -145,6 +153,24 @@ class si_send_later extends rcube_plugin
 
         if ($ts < time() + 60) {
             $args['error'] = $this->gettext('errorpast');
+            return $args;
+        }
+
+        if ($ts > self::MAX_TS) {
+            $args['error'] = $this->gettext('errordate');
+            return $args;
+        }
+
+        // El cron envia sense autenticar: el remitent ha de ser una identitat de l'usuari
+        if (!$this->is_own_identity((string) $args['from'])) {
+            $args['error'] = $this->gettext('errorfrom');
+            return $args;
+        }
+
+        // Missatges grans: es comprova abans de construir-lo (si no, PHP o la base de dades
+        // fallen a mig camí i l'usuari veu una pàgina d'error sense explicació)
+        if ($error = $this->size_error()) {
+            $args['error'] = $error;
             return $args;
         }
 
@@ -241,6 +267,94 @@ class si_send_later extends rcube_plugin
         $args['result'] = true;
 
         return $args;
+    }
+
+    /** El remitent és una de les identitats de l'usuari (com comprova Roundcube en enviar) */
+    private function is_own_identity($from)
+    {
+        $from = strtolower(trim($from));
+        if ($from === '') {
+            return false;
+        }
+
+        foreach ((array) $this->rc->user->list_emails() as $identity) {
+            if (strtolower(trim((string) ($identity['email'] ?? ''))) === $from) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Mida estimada del missatge abans de construir-lo (adjunts en base64 + text) i límits del
+     * servidor: memòria de PHP, max_allowed_packet de MySQL/MariaDB i si_send_later_max_size.
+     * Retorna el text de l'error o null si cap.
+     */
+    private function size_error()
+    {
+        $size = strlen((string) rcube_utils::get_input_string('_message', rcube_utils::INPUT_POST, true));
+        $compose_id = rcube_utils::get_input_string('_id', rcube_utils::INPUT_POST);
+        $attachments = [];
+
+        if ($compose_id !== '') {
+            // Roundcube 1.7 desa els adjunts a la taula uploads (grup = id de la redacció);
+            // les versions anteriors, a la sessió
+            if (method_exists($this->rc, 'list_uploaded_files')) {
+                $attachments = (array) $this->rc->list_uploaded_files($compose_id);
+            } else {
+                $attachments = (array) ($_SESSION['compose_data_' . $compose_id]['attachments'] ?? []);
+            }
+        }
+
+        foreach ($attachments as $att) {
+            $bytes = isset($att['size']) ? (int) $att['size'] : 0;
+            if (!$bytes && !empty($att['path']) && is_file($att['path'])) {
+                $bytes = (int) filesize($att['path']);
+            } elseif (!$bytes && isset($att['data'])) {
+                $bytes = strlen((string) $att['data']);
+            }
+            $size += (int) ceil($bytes * 1.37); // base64 + salts de línia
+        }
+        $size += 16 * 1024; // capçaleres i estructura MIME
+
+        $limit = 0;
+        $limits = [];
+
+        // Opció de l'administrador (0 = sense límit propi)
+        $max = (int) $this->rc->config->get('si_send_later_max_size', 0);
+        if ($max > 0) {
+            $limits[] = $max;
+        }
+
+        // Base de dades: MySQL/MariaDB no accepta consultes més grans que max_allowed_packet
+        if ($this->rc->get_dbh()->db_provider == 'mysql') {
+            $packet = (int) $this->rc->get_dbh()->fetch_array(
+                $this->rc->get_dbh()->query('SELECT @@max_allowed_packet')
+            )[0];
+            if ($packet > 0) {
+                $limits[] = (int) floor($packet * 0.9);
+            }
+        }
+
+        // Memòria: el missatge es construeix i se'n fan còpies (cos, missatge sencer, consulta)
+        $mem = parse_bytes(ini_get('memory_limit'));
+        if ($mem > 0) {
+            $limits[] = (int) floor(max(0, $mem - memory_get_usage()) / 5);
+        }
+
+        if (!empty($limits)) {
+            $limit = min($limits);
+        }
+
+        if ($limit > 0 && $size > $limit) {
+            return $this->gettext(['name' => 'errortoobig', 'vars' => [
+                'size' => $this->rc->show_bytes($size),
+                'max' => $this->rc->show_bytes($limit),
+            ]]);
+        }
+
+        return null;
     }
 
     /* ---------------------------------------------------------------------
@@ -391,6 +505,11 @@ class si_send_later extends rcube_plugin
             $this->rc->output->send();
         }
 
+        if ($ts > self::MAX_TS) {
+            $this->rc->output->show_message($this->gettext('errordate'), 'error');
+            $this->rc->output->send();
+        }
+
         if ($msgid === '' || !$this->queue()->reschedule($this->rc->user->ID, $this->imap_user(), $msgid, $ts)) {
             $this->rc->output->show_message($this->gettext('toolate'), 'error');
             $this->rc->output->send();
@@ -477,9 +596,13 @@ class si_send_later extends rcube_plugin
      * Esborrar o moure des de Programats també atura l'enviament
      * ------------------------------------------------------------------- */
 
-    public function startup($args)
+    public function ready($args)
     {
         $action = $this->rc->action;
+
+        if (empty($this->rc->user->ID)) {
+            return $args;
+        }
 
         if (in_array($action, ['move', 'delete'])
             && rcube_utils::get_input_string('_mbox', rcube_utils::INPUT_POST, true) === $this->mbox
@@ -507,6 +630,55 @@ class si_send_later extends rcube_plugin
         return $args;
     }
 
+    /** Cerca un Message-ID a Programats (null si la carpeta no existeix o la cerca falla) */
+    private function find_in_mbox($message_id)
+    {
+        $message_id = trim((string) $message_id);
+        $storage = $this->rc->get_storage();
+
+        if ($message_id === '' || !$storage->folder_exists($this->mbox)) {
+            return null;
+        }
+
+        $index = $storage->search_once($this->mbox, 'HEADER Message-ID ' . rcube_imap_generic::escape($message_id, true));
+
+        return ($index && !$index->is_error()) ? $index : null;
+    }
+
+    /**
+     * Correus programats que ja no són a Programats (esborrats o moguts des del mòbil o un
+     * altre programa): no s'han d'enviar. Només es pot comprovar amb la sessió oberta,
+     * perquè el cron no té la contrasenya de l'usuari [D-022].
+     */
+    private function cancel_missing()
+    {
+        $rows = $this->queue()->queued_for($this->rc->user->ID, $this->imap_user(), time() - self::MISSING_GRACE);
+        if (empty($rows) || !$this->rc->get_storage()->folder_exists($this->mbox)) {
+            return false;
+        }
+
+        $this->add_texts('localization/');
+        $done = false;
+
+        foreach ($rows as $row) {
+            $index = $this->find_in_mbox($row['message_id']);
+
+            // Cerca fallida: no es pot saber, no es toca res
+            if ($index === null || $index->count() > 0) {
+                continue;
+            }
+
+            if ($this->queue()->cancel($this->rc->user->ID, $this->imap_user(), $row['message_id'])) {
+                $this->forget_mailtrack($row['message_id']);
+                $this->rc->output->show_message($this->gettext(['name' => 'removednotice',
+                    'vars' => ['subject' => $row['subject']]]), 'notice', null, true, 15);
+                $done = true;
+            }
+        }
+
+        return $done;
+    }
+
     /** Cada refresc (aprox. cada minut amb la sessió oberta) */
     public function refresh($args)
     {
@@ -520,14 +692,17 @@ class si_send_later extends rcube_plugin
      */
     private function sync()
     {
+        $moved = $this->cancel_missing();
         $rows = $this->queue()->done_for($this->rc->user->ID, $this->imap_user());
         if (empty($rows)) {
+            if ($moved) {
+                $this->rc->output->command('plugin.si_send_later_done', ['action' => 'sync']);
+            }
             return;
         }
 
         $this->add_texts('localization/');
         $storage = $this->rc->get_storage();
-        $moved = false;
 
         foreach ($rows as $row) {
             if ($row['status'] == 'error') {
@@ -539,7 +714,7 @@ class si_send_later extends rcube_plugin
 
             $uid = 0;
             if ($storage->folder_exists($this->mbox)) {
-                $index = $storage->search_once($this->mbox, 'HEADER Message-ID ' . preg_replace('/[\r\n"]+/', '', $row['message_id']));
+                $index = $this->find_in_mbox($row['message_id']);
                 $uid = $index ? $index->max() : 0;
             }
 
