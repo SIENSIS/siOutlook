@@ -25,3 +25,9 @@ $messages['errorpast'] = 'Tria una hora com a mínim d\'aquí a un minut.';
 $messages['errorqueue'] = 'No s\'ha pogut desar a la cua d\'enviament.';
 $messages['errorfolder'] = 'No s\'ha pogut crear la carpeta Programats.';
 $messages['failednotice'] = 'No s\'ha pogut enviar el missatge programat "$subject". El trobareu a Programats.';
+
+// Revisió de seguretat (1.6.1)
+$messages['errordate'] = 'La data d\'enviament no és vàlida.';
+$messages['errorfrom'] = 'No es pot programar amb aquest remitent: ha de ser una de les teves identitats.';
+$messages['errortoobig'] = 'El missatge (uns $size) és massa gran per programar-lo en aquest servidor (màxim uns $max). Envia\'l ara o treu-ne adjunts.';
+$messages['removednotice'] = 'S\'ha cancel·lat l\'enviament programat de "$subject" perquè ja no és a Programats.';

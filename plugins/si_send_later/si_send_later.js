@@ -68,10 +68,13 @@
     /**
      * Diàleg de data i hora. done(Date) en acceptar.
      */
+    // Data màxima que admet la cua (enter de 32 bits)
+    var MAX_TS = 2147483647;
+
     function pick_datetime(initial, title, done) {
         var min = new Date(Date.now() + 2 * 60000),
             input = $('<input type="datetime-local" class="form-control" required>')
-                .attr({ min: to_input(min), value: to_input(initial || tomorrow()) }),
+                .attr({ min: to_input(min), max: to_input(new Date(MAX_TS * 1000)), value: to_input(initial || tomorrow()) }),
             content = $('<div class="si-send-later-dialog">').append(
                 $('<label>').text(label('dialogtitle')).addClass('voice'), input
             );
@@ -80,6 +83,11 @@
             var value = input.val(), date = value ? new Date(value) : null;
             if (!date || isNaN(date.getTime()) || date.getTime() < Date.now() + 60000) {
                 rcmail.display_message(rcmail.get_label('errorpast', 'si_send_later'), 'error');
+                input.focus();
+                return false;
+            }
+            if (date.getTime() > MAX_TS * 1000) {
+                rcmail.display_message(rcmail.get_label('errordate', 'si_send_later'), 'error');
                 input.focus();
                 return false;
             }

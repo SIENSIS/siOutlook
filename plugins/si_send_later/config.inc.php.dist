@@ -28,3 +28,8 @@ $config['si_send_later_batch'] = 50;
 // Dies que es guarda el registre d'un correu enviat que encara no ha passat a Enviats
 // (passa a Enviats el proper cop que l'usuari entra al compte)
 $config['si_send_later_keep_days'] = 60;
+
+// Mida màxima (en bytes) d'un correu programat; 0 = només els límits del servidor, que es
+// comproven sempre: memòria de PHP i max_allowed_packet de MySQL/MariaDB. Si el correu no hi
+// cap, l'usuari veu un avís en programar-lo (i el pot enviar ara).
+$config['si_send_later_max_size'] = 0;

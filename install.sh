@@ -262,16 +262,67 @@ write_config() {
 }
 
 # --- si_send_later: cron ------------------------------------------------------------
+# Usuari del servidor web: el propietari de temp/ o logs/ de Roundcube (hi ha d'escriure).
+# Mai root: el cron executaria Roundcube com a root i podria deixar registres que el web
+# ja no podria escriure.
+web_user() {
+    local d u
+    for d in "$RC_ROOT/temp" "$RC_ROOT/logs"; do
+        if [ -d "$d" ]; then
+            u="$(stat -c '%U' "$d" 2> /dev/null || true)"
+            if [ -n "$u" ] && [ "$u" != "root" ] && [ "$u" != "UNKNOWN" ]; then
+                printf '%s' "$u"
+                return 0
+            fi
+        fi
+    done
+    u="${OWNER%%:*}"
+    if [ "$u" != "root" ]; then
+        printf '%s' "$u"
+    fi
+}
+
+sl_cron_cmd() {
+    # Rutes entre cometes simples (poden tenir espais)
+    printf "'%s' '%s' > /dev/null 2>&1" "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+}
+
 sl_cron_line() {
-    printf '* * * * * %s %s %s > /dev/null 2>&1\n' "${OWNER%%:*}" "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+    printf '* * * * * %s %s\n' "$WEB_USER" "$(sl_cron_cmd)"
 }
 
 install_cron() {
+    WEB_USER="$(web_user)"
+    case "$RC_ROOT$PHP_BIN" in
+        *"'"*)
+            warn "La ruta de Roundcube o de php té cometes simples: afegeix la tasca de cron a mà (vegeu plugins/$SL_PLUGIN/README.md)."
+            return 0 ;;
+    esac
+    if [ -z "$WEB_USER" ]; then
+        # Una tasca nostra anterior que s'executava com a root es treu
+        if [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON" \
+            && grep -qE '^[^#]*[*] root ' "$SL_CRON"; then
+            run rm -f "$SL_CRON"
+            warn "S'ha tret $SL_CRON perquè s'executava com a root."
+        fi
+        warn "No s'ha pogut saber l'usuari del servidor web (temp/ i logs/ són de root): la tasca de cron NO s'instal·la."
+        warn "No l'executis com a root. Afegeix aquesta línia al cron de l'usuari del servidor web (p. ex. sudo crontab -u www-data -e):"
+        printf '      * * * * * %s\n' "$(sl_cron_cmd)"
+        return 0
+    fi
+    # Fitxers que una tasca anterior executada com a root pot haver deixat de root:
+    # l'usuari del servidor web no els podria obrir i no s'enviaria res
+    local f
+    for f in "$RC_ROOT/temp/si_send_later.lock" "$RC_ROOT/logs/si_send_later.log" "$RC_ROOT/logs/si_send_later"; do
+        if [ -f "$f" ] && [ "$(stat -c '%U' "$f" 2> /dev/null)" = "root" ]; then
+            run chown "$WEB_USER" "$f" && ok "Propietari de ${f#"$RC_ROOT"/} → $WEB_USER (era root)"
+        fi
+    done
     if [ -d "$(dirname "$SL_CRON")" ] && { [ -w "$(dirname "$SL_CRON")" ] || [ "$DRY_RUN" -eq 1 ]; }; then
         if [ -f "$SL_CRON" ] && ! grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON"; then
             warn "$SL_CRON ja existeix i és d'una altra instal·lació de Roundcube: no es toca."
-            warn "Afegeix aquesta línia al cron de l'usuari ${OWNER%%:*} (crontab -e):"
-            printf '      * * * * * %s %s > /dev/null 2>&1\n' "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+            warn "Afegeix aquesta línia al cron de l'usuari $WEB_USER (crontab -u $WEB_USER -e):"
+            printf '      * * * * * %s\n' "$(sl_cron_cmd)"
             return 0
         fi
         if [ "$DRY_RUN" -eq 1 ]; then
@@ -280,17 +331,19 @@ install_cron() {
             { printf '# si_send_later: envia els correus programats (instal·lat per install.sh)\n'; sl_cron_line; } > "$SL_CRON"
             chmod 644 "$SL_CRON"
         fi
-        ok "Tasca de cron: $SL_CRON (cada minut, usuari ${OWNER%%:*})"
+        ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER)"
     else
-        warn "No es pot escriure $SL_CRON. Afegeix aquesta línia al cron de l'usuari ${OWNER%%:*} (crontab -e):"
-        printf '      * * * * * %s %s > /dev/null 2>&1\n' "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+        warn "No es pot escriure $SL_CRON. Afegeix aquesta línia al cron de l'usuari $WEB_USER (crontab -u $WEB_USER -e):"
+        printf '      * * * * * %s\n' "$(sl_cron_cmd)"
     fi
 }
 
 as_owner() {
     # Executa l'ordre amb l'usuari del servidor web (si som root), com farà el cron
-    if [ "$(id -u)" -eq 0 ] && [ "${OWNER%%:*}" != "root" ] && command -v runuser > /dev/null; then
-        runuser -u "${OWNER%%:*}" -- "$@"
+    local u
+    u="$(web_user)"
+    if [ "$(id -u)" -eq 0 ] && [ -n "$u" ] && command -v runuser > /dev/null; then
+        runuser -u "$u" -- "$@"
     else
         "$@"
     fi
@@ -655,10 +708,26 @@ fi
 
 # --- enviament programat: configuració, taula i cron -----------------------------------
 if [ "$SEND_LATER" -eq 1 ]; then
-    if [ ! -f "$RC_ROOT/plugins/$SL_PLUGIN/config.inc.php" ] && [ "$DRY_RUN" -eq 0 ]; then
-        printf '<?php\n\n// Opcions locals de si_send_later (vegeu config.inc.php.dist)\n' > "$RC_ROOT/plugins/$SL_PLUGIN/config.inc.php"
-        chown "$OWNER" "$RC_ROOT/plugins/$SL_PLUGIN/config.inc.php" 2> /dev/null || true
+    SL_CFG="$RC_ROOT/plugins/$SL_PLUGIN/config.inc.php"
+    if [ ! -f "$SL_CFG" ] && [ "$DRY_RUN" -eq 0 ]; then
+        # Ha de definir $config (encara que sigui buit): si no, Roundcube anota un error a cada petició
+        printf '<?php\n\n// Opcions locals de si_send_later (vegeu config.inc.php.dist)\n$config = [];\n' > "$SL_CFG"
+        chown "$OWNER" "$SL_CFG" 2> /dev/null || true
         ok "Creat plugins/$SL_PLUGIN/config.inc.php (enviament amb sendmail, sense autenticació)"
+    elif [ -f "$SL_CFG" ] && ! grep -q '\$config' "$SL_CFG" && grep -q '?>' "$SL_CFG"; then
+        warn "plugins/$SL_PLUGIN/config.inc.php no defineix \$config: afegeix-hi \$config = []; abans de ?>."
+    elif [ -f "$SL_CFG" ] && ! grep -q '\$config' "$SL_CFG"; then
+        # Fitxer creat per versions anteriors de l'script sense $config: es repara
+        if [ "$DRY_RUN" -eq 1 ]; then
+            printf '    [dry-run] afegeix $config = []; a %s\n' "$SL_CFG"
+        else
+            printf '$config = [];\n' >> "$SL_CFG"
+            if "$PHP_BIN" -l "$SL_CFG" > /dev/null 2>&1; then
+                ok "Reparat plugins/$SL_PLUGIN/config.inc.php (no definia \$config i Roundcube ho anotava com a error)"
+            else
+                warn "plugins/$SL_PLUGIN/config.inc.php té errors de sintaxi PHP: revisa'l a mà."
+            fi
+        fi
     fi
     if [ "$DRY_RUN" -eq 1 ]; then
         printf '    [dry-run] crea la taula si_send_later (bin/send_due.php --init)\n'
