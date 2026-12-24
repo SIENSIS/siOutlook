@@ -35,3 +35,6 @@ $labels['act_delete'] = 'Eliminar';
 $labels['act_archive'] = 'Archivar';
 $labels['act_unread'] = 'Marcar como no leído';
 $labels['act_read'] = 'Marcar como leído';
+$labels['act_junk'] = 'Marcar como correo no deseado';
+$labels['act_notjunk'] = 'No es correo no deseado';
+$labels['act_print'] = 'Imprimir';

@@ -35,3 +35,6 @@ $labels['act_delete'] = 'Suprimeix';
 $labels['act_archive'] = 'Arxiva';
 $labels['act_unread'] = 'Marca com a no llegit';
 $labels['act_read'] = 'Marca com a llegit';
+$labels['act_junk'] = 'Marca com a correu brossa';
+$labels['act_notjunk'] = 'No és correu brossa';
+$labels['act_print'] = 'Imprimeix';
