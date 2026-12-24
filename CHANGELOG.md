@@ -12,6 +12,14 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.6.3 — 2026-12-24
+
+### Corregit
+- Els botons de la capçalera del missatge (Suprimeix, Arxiva, Correu brossa, Marca com a no llegit,
+  Imprimeix) i el Suprimeix de sota sortien en gris: ara totes les icones fan servir el color d'accent
+  del tema, com la barra d'eines (en clar, en fosc i amb qualsevol accent). Suprimeix es posa vermell en
+  passar-hi el ratolí.
+
 ## 1.6.2 — 2026-12-24
 
 ### Afegit

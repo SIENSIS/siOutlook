@@ -63,10 +63,8 @@
 :root body a.of-act-unread:before { content: "\f0e0"; }
 :root body a.of-act-unread.of-act-read:before { content: "\f2b6"; }
 
-/* Respondre en el color d'accent, com l'Outlook (lila/blau a l'original) */
-:root body a.of-act-reply:before,
-:root body a.of-act-replyall:before,
-:root body a.of-act-forward:before {
+/* Totes les icones en el color d'accent del tema, com les de la barra d'eines */
+:root body a.of-act:before {
 	color: var(--of-accent);
 }
 
@@ -79,7 +77,13 @@
 	background: var(--of-surface-pressed);
 }
 
-:root body #message-header a.of-act-delete:hover {
+:root body #message-header a.of-act:hover:before {
+	color: var(--of-accent-strong);
+}
+
+/* Suprimeix: vermell en passar-hi el ratolí */
+:root body #message-header a.of-act-delete:hover,
+:root body #message-header a.of-act-delete:hover:before {
 	color: var(--of-danger);
 }
 
