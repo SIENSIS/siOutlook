@@ -42,9 +42,9 @@
      * aquests són el recurs quan el plugin no està actiu)
      * ------------------------------------------------------------------ */
     var TEXTS = {
-        ca: { act_toolbar: 'Accions del missatge', act_reply: 'Respon', act_replyall: 'Respon a tots', act_forward: 'Reenvia', act_delete: 'Suprimeix', act_archive: 'Arxiva', act_unread: 'Marca com a no llegit', act_read: 'Marca com a llegit', menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença', newmail: 'Correu nou', folders: 'Carpetes', otheraccounts: 'no llegits en altres comptes', unreadtotal: 'no llegits en total' },
-        es: { act_toolbar: 'Acciones del mensaje', act_reply: 'Responder', act_replyall: 'Responder a todos', act_forward: 'Reenviar', act_delete: 'Eliminar', act_archive: 'Archivar', act_unread: 'Marcar como no leído', act_read: 'Marcar como leído', menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia', newmail: 'Correo nuevo', folders: 'Carpetas', otheraccounts: 'no leídos en otras cuentas', unreadtotal: 'no leídos en total' },
-        en: { act_toolbar: 'Message actions', act_reply: 'Reply', act_replyall: 'Reply all', act_forward: 'Forward', act_delete: 'Delete', act_archive: 'Archive', act_unread: 'Mark as unread', act_read: 'Mark as read', menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance', newmail: 'New mail', folders: 'Folders', otheraccounts: 'unread in other accounts', unreadtotal: 'unread in total' },
+        ca: { act_junk: 'Marca com a correu brossa', act_notjunk: 'No és correu brossa', act_print: 'Imprimeix', act_toolbar: 'Accions del missatge', act_reply: 'Respon', act_replyall: 'Respon a tots', act_forward: 'Reenvia', act_delete: 'Suprimeix', act_archive: 'Arxiva', act_unread: 'Marca com a no llegit', act_read: 'Marca com a llegit', menu: 'Mostra/amaga les carpetes', settings: 'Configuració', quick: 'Aparença', newmail: 'Correu nou', folders: 'Carpetes', otheraccounts: 'no llegits en altres comptes', unreadtotal: 'no llegits en total' },
+        es: { act_junk: 'Marcar como correo no deseado', act_notjunk: 'No es correo no deseado', act_print: 'Imprimir', act_toolbar: 'Acciones del mensaje', act_reply: 'Responder', act_replyall: 'Responder a todos', act_forward: 'Reenviar', act_delete: 'Eliminar', act_archive: 'Archivar', act_unread: 'Marcar como no leído', act_read: 'Marcar como leído', menu: 'Mostrar/ocultar carpetas', settings: 'Configuración', quick: 'Apariencia', newmail: 'Correo nuevo', folders: 'Carpetas', otheraccounts: 'no leídos en otras cuentas', unreadtotal: 'no leídos en total' },
+        en: { act_junk: 'Mark as junk', act_notjunk: 'Not junk', act_print: 'Print', act_toolbar: 'Message actions', act_reply: 'Reply', act_replyall: 'Reply all', act_forward: 'Forward', act_delete: 'Delete', act_archive: 'Archive', act_unread: 'Mark as unread', act_read: 'Mark as read', menu: 'Show/hide folders', settings: 'Settings', quick: 'Appearance', newmail: 'New mail', folders: 'Folders', otheraccounts: 'unread in other accounts', unreadtotal: 'unread in total' },
     };
 
     function t(key) {
@@ -976,18 +976,36 @@
             bar.append(make('archive', 'act_archive', function () { run('plugin.archive'); }));
         }
 
+        // Correu brossa (plugin markasjunk): a la carpeta de brossa, "No és brossa"
+        if (rc.commands && 'plugin.markasjunk.junk' in rc.commands) {
+            if (rc.env.markasjunk_spam_mailbox && rcmail.env.mailbox == rc.env.markasjunk_spam_mailbox) {
+                bar.append(make('notjunk', 'act_notjunk', function () { run('plugin.markasjunk.not_junk'); }));
+            } else {
+                bar.append(make('junk', 'act_junk', function () { run('plugin.markasjunk.junk'); }));
+            }
+        }
+
         bar.append(unread);
+
+        if (rc.commands && 'print' in rc.commands) {
+            bar.append(make('print', 'act_print', function () { run('print'); }));
+        }
+
         set_unread_state(message_is_unread(rc));
         header.addClass('of-has-actions').prepend(bar);
 
-        // Barra de resposta sota el cos del missatge
+        // Barra sota el cos del missatge: respondre i suprimir
         if (!$('.of-msg-replybar').length && $('#messagebody').length) {
-            $('<div class="of-msg-replybar">').append(reply_buttons(true)).insertAfter('#messagebody');
+            $('<div class="of-msg-replybar">')
+                .append(reply_buttons(true))
+                .append(make('delete', 'act_delete', function () { run('delete'); }, true))
+                .insertAfter('#messagebody');
         }
 
         // Ordres no disponibles (p. ex. sense identitat per reenviar): botó desactivat
         bar.add('.of-msg-replybar').find('a.of-act').each(function () {
-            var cmd = { reply: 'reply', replyall: 'reply-all', forward: 'forward', delete: 'delete', archive: 'plugin.archive' }[
+            var cmd = { reply: 'reply', replyall: 'reply-all', forward: 'forward', delete: 'delete', archive: 'plugin.archive',
+                junk: 'plugin.markasjunk.junk', notjunk: 'plugin.markasjunk.not_junk', print: 'print' }[
                 (this.className.match(/of-act-(\w+)/) || [])[1]];
 
             if (cmd && !enabled(cmd)) {

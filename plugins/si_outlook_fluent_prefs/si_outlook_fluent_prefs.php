@@ -105,7 +105,10 @@ class si_outlook_fluent_prefs extends rcube_plugin
                 'si_outlook_fluent_prefs.act_delete',
                 'si_outlook_fluent_prefs.act_archive',
                 'si_outlook_fluent_prefs.act_unread',
-                'si_outlook_fluent_prefs.act_read'
+                'si_outlook_fluent_prefs.act_read',
+                'si_outlook_fluent_prefs.act_junk',
+                'si_outlook_fluent_prefs.act_notjunk',
+                'si_outlook_fluent_prefs.act_print'
             );
         }
 

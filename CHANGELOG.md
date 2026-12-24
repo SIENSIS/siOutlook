@@ -12,6 +12,15 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.6.2 — 2026-12-24
+
+### Afegit
+- **Més botons a la capçalera del missatge que es llegeix:** **Marca com a correu brossa** (a la carpeta de
+  brossa, **No és correu brossa**; només si hi ha el plugin markasjunk) i **Imprimeix**. Juntament amb
+  Respon, Respon a tots, Reenvia, Suprimeix, Arxiva i Marca com a no llegit, ja no cal anar a la barra
+  d'eines per a les operacions bàsiques.
+- **Suprimeix** a la barra de botons de sota del missatge (vermell en passar-hi el ratolí).
+
 ## 1.6.1 — 2026-12-24
 
 Revisió de seguretat de `si_send_later` (informe d'un usuari i revisió pròpia).

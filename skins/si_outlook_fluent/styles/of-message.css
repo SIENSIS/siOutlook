@@ -57,6 +57,9 @@
 :root body a.of-act-forward:before { content: "\f064"; }
 :root body a.of-act-delete:before { content: "\f2ed"; }
 :root body a.of-act-archive:before { content: "\f187"; }
+:root body a.of-act-junk:before { content: "\f7e4"; }
+:root body a.of-act-notjunk:before { content: "\f01c"; }
+:root body a.of-act-print:before { content: "\f02f"; }
 :root body a.of-act-unread:before { content: "\f0e0"; }
 :root body a.of-act-unread.of-act-read:before { content: "\f2b6"; }
 
@@ -119,6 +122,20 @@
 
 :root body .of-msg-replybar a.of-act:active {
 	background: var(--of-surface-pressed);
+}
+
+/* Suprimeix: separat dels de respondre i en vermell en passar-hi el ratolí */
+:root body .of-msg-replybar a.of-act-delete {
+	margin-left: 8px;
+}
+
+:root body .of-msg-replybar a.of-act-delete:hover {
+	color: var(--of-danger);
+	border-color: var(--of-danger);
+}
+
+:root body .of-msg-replybar a.of-act-delete:hover:before {
+	color: var(--of-danger);
 }
 
 /* Mòbil: els botons de la capçalera passen a sota de l'assumpte (l'Elastic ja hi té la barra inferior) */

@@ -35,3 +35,6 @@ $labels['act_delete'] = 'Delete';
 $labels['act_archive'] = 'Archive';
 $labels['act_unread'] = 'Mark as unread';
 $labels['act_read'] = 'Mark as read';
+$labels['act_junk'] = 'Mark as junk';
+$labels['act_notjunk'] = 'Not junk';
+$labels['act_print'] = 'Print';
