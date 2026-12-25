@@ -472,7 +472,7 @@ smtp25_ok() {
 sl_configured_transport() {
     # Mai com a root: el fitxer és modificable per l'usuari web. Si no es pot executar com a
     # l'usuari web, "?" (no se sap).
-    as_owner env SL_CFG_FILE="$1" "$PHP_BIN" -r '
+    rc_php env SL_CFG_FILE="$1" "$PHP_BIN" -r '
         error_reporting(0);
         $config = [];
         ob_start();
@@ -548,6 +548,17 @@ as_owner() {
     runuser -u "$u" -- env HOME=/tmp "$@"
 }
 
+# Executa PHP de Roundcube (codi que l'usuari web pot modificar) com a l'usuari web i, a més, separat
+# del terminal de qui ha fet sudo: nova sessió sense terminal de control (setsid, no pot obrir /dev/tty
+# ni injectar-hi tecles), sense el descriptor 3 (el terminal que root passa a la fase sense privilegis)
+# i amb stdin des de /dev/null. Les sortides les redirigeix qui el crida. Sense setsid, no s'executa.
+rc_php() {
+    if ! command -v setsid > /dev/null; then
+        return 125
+    fi
+    as_owner setsid -w "$@" < /dev/null 3>&-
+}
+
 # Fitxers que una tasca de cron anterior executada com a root va deixar de root dins de temp/ i
 # logs/: l'usuari web no els pot obrir i el cron no enviaria res. L'usuari web els substitueix per
 # una còpia seva (la carpeta és seva). Sense chown de root: seguiria enllaços simbòlics.
@@ -567,7 +578,7 @@ fix_root_leftovers() {
     local files=("$RC_ROOT/temp/si_send_later.lock" "$RC_ROOT/logs/si_send_later.log" "$RC_ROOT/logs/si_send_later")
     [ "$DRY_RUN" -eq 1 ] && return 0
     if [ "$IS_ROOT" -eq 1 ]; then
-        as_owner bash -c "$LEFTOVERS_SH" _ "${files[@]}" || true
+        as_owner bash -c "$LEFTOVERS_SH" _ "${files[@]}" 3>&- || true
     else
         bash -c "$LEFTOVERS_SH" _ "${files[@]}" || true
     fi
@@ -918,7 +929,7 @@ while ($res && ($row = $db->fetch_assoc($res))) {
 echo $db->is_error() ? 'error' : $n;
 PHPEOF
     chmod 644 "$php"
-    n="$(as_owner "$PHP_BIN" "$php" "$RC_ROOT" "$LEGACY_SKIN" "$SKIN" 2> /dev/null || echo error)"
+    n="$(rc_php "$PHP_BIN" "$php" "$RC_ROOT" "$LEGACY_SKIN" "$SKIN" 2> /dev/null || echo error)"
     rm -f "$php"
     case "$n" in
         ''|*[!0-9]*) warn "No s'han pogut actualitzar les preferències dels usuaris (el plugin continua llegint els noms antics)." ;;
@@ -1011,7 +1022,7 @@ if [ "$SEND_LATER" -eq 1 ]; then
         if [ "$SL_TRANSPORT" = "?" ]; then
             SL_CRON_ACTION=keep
             warn "No s'ha pogut llegir el transport de plugins/$SL_PLUGIN/config.inc.php sense executar-lo com a root"
-            warn "(cal l'usuari del servidor web i runuser): la tasca de cron es conserva tal com està."
+            warn "(cal l'usuari del servidor web, runuser i setsid): la tasca de cron es conserva tal com està."
         fi
         if [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON" && grep -qF 'disable_functions' "$SL_CRON"; then
             if [ "$SL_LOCKDOWN" -eq 0 ]; then
@@ -1040,7 +1051,7 @@ if [ "$SEND_LATER" -eq 1 ]; then
     fi
     if [ "$DRY_RUN" -eq 1 ]; then
         printf '    [dry-run] crea la taula si_send_later (bin/send_due.php --init)\n'
-    elif as_owner "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php" --init > /dev/null 2>&1; then
+    elif rc_php "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php" --init > /dev/null 2>&1; then
         ok "Taula si_send_later preparada a la base de dades"
     else
         warn "No s'ha pogut crear la taula si_send_later: es tornarà a provar en el primer enviament (vegeu plugins/$SL_PLUGIN/README.md)."

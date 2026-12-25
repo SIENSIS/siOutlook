@@ -10,17 +10,17 @@
  * actualització obliga el navegador a carregar els mòduls nous. El posa install.sh
  * (o tools/bump-version.sh en publicar una versió).
  */
-@import url("../../elastic/styles/styles.min.css?v=1.6.5");
+@import url("../../elastic/styles/styles.min.css?v=1.6.6");
 
-@import url("of-tokens.css?v=1.6.5");      /* variables :root (colors, radis, ombres, tipografia) */
-@import url("of-accent-map.css?v=1.6.5");  /* blau Elastic -> var(--of-accent) (generat) */
-@import url("of-base.css?v=1.6.5");        /* tipografia, icones, controls bàsics */
-@import url("of-topbar.css?v=1.6.5");      /* capçalera superior unificada */
-@import url("of-surfaces.css?v=1.6.5");    /* fons, targetes, rail d'aplicacions */
-@import url("of-ribbon.css?v=1.6.5");      /* ribbon / command bar amb "Correu nou" */
-@import url("of-messagelist.css?v=1.6.5"); /* avatars, barra de no llegit, densitats */
-@import url("of-layouts.css?v=1.6.5");     /* 3 columnes / lectura inferior / enfocada */
-@import url("of-quickpanel.css?v=1.6.5");  /* panell ràpid d'aparença */
-@import url("of-popups.css?v=1.6.5");      /* menús, contextmenu, diàlegs, notificacions */
-@import url("of-plugins.css?v=1.6.5");     /* integració dels plugins (mailtrack, authres, sieve, 2FA...) */
-@import url("of-message.css?v=1.6.5");     /* botons d'acció dins del missatge (com l'Outlook) */
+@import url("of-tokens.css?v=1.6.6");      /* variables :root (colors, radis, ombres, tipografia) */
+@import url("of-accent-map.css?v=1.6.6");  /* blau Elastic -> var(--of-accent) (generat) */
+@import url("of-base.css?v=1.6.6");        /* tipografia, icones, controls bàsics */
+@import url("of-topbar.css?v=1.6.6");      /* capçalera superior unificada */
+@import url("of-surfaces.css?v=1.6.6");    /* fons, targetes, rail d'aplicacions */
+@import url("of-ribbon.css?v=1.6.6");      /* ribbon / command bar amb "Correu nou" */
+@import url("of-messagelist.css?v=1.6.6"); /* avatars, barra de no llegit, densitats */
+@import url("of-layouts.css?v=1.6.6");     /* 3 columnes / lectura inferior / enfocada */
+@import url("of-quickpanel.css?v=1.6.6");  /* panell ràpid d'aparença */
+@import url("of-popups.css?v=1.6.6");      /* menús, contextmenu, diàlegs, notificacions */
+@import url("of-plugins.css?v=1.6.6");     /* integració dels plugins (mailtrack, authres, sieve, 2FA...) */
+@import url("of-message.css?v=1.6.6");     /* botons d'acció dins del missatge (com l'Outlook) */
