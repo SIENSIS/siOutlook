@@ -10,7 +10,10 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 ## Sense publicar
 
-_(cap canvi)_
+### Documentació
+- README: instal·lació, actualització i configuració al dia (qui fa cada pas quan s'executa amb `sudo`,
+  què es conserva en actualitzar, configuració de l'enviament programat, desinstal·lació). L'exemple del
+  logo fa servir adreces d'exemple (`example.com`).
 
 ## 1.6.5 — 2026-12-25
 
