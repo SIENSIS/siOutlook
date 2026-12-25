@@ -7,6 +7,12 @@
 # compara versions i, si n'hi ha una de nova, actualitza els fitxers SENSE tocar la
 # configuració (ni config/config.inc.php ni la del plugin).
 #
+# Seguretat: executat com a root (sudo), l'script no escriu ni executa PHP dins de la carpeta de
+# Roundcube com a root. Si la carpeta és d'un altre usuari (normalment el del servidor web), torna a
+# executar-se com a aquest usuari (runuser) per copiar i modificar els fitxers, i root només escriu
+# /etc/cron.d/si_send_later. El PHP de Roundcube (taula, migració, lectura del transport) s'executa
+# sempre com a l'usuari web; si no es pot, aquell pas se salta i s'avisa.
+#
 # Ús (des de l'arrel de Roundcube, la carpeta que conté config/, skins/ i plugins/):
 #
 #   curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash
@@ -76,6 +82,8 @@ FORCE_UPDATE=0
 WANT_UPDATE=0
 RECONFIGURE=0
 SEND_LATER=""          # "" = preguntar (o actualitzar si ja hi és), 1 = sí, 0 = no
+CHILD_RESULT=""        # intern: fase sense privilegis llançada per root (fitxer on deixa la petició de cron)
+ORIG_ARGS=("$@")
 
 SL_PLUGIN="si_send_later"
 SL_BEGIN="// >>> si_send_later (install.sh) — no editar aquest bloc a mà"
@@ -100,27 +108,32 @@ run()   { if [ "$DRY_RUN" -eq 1 ]; then printf '    [dry-run] %s\n' "$*"; else "
 
 usage() { sed -n '2,/^set -euo/p' "$0" 2>/dev/null | grep '^#' | sed 's/^# \{0,1\}//'; exit 0; }
 
+# Pregunta al terminal. Si s'executa amb "curl | bash", stdin és el script: es pregunta a /dev/tty.
+# A la fase sense privilegis (llançada per root amb runuser), l'usuari web no pot obrir el terminal
+# de qui ha fet sudo: root li passa obert al descriptor OF_TTY_FD.
+tty_answer() {
+    TTY_ANSWER=""
+    if [ -n "${OF_TTY_FD:-}" ]; then
+        printf '%s [s/N] ' "$1" >&"$OF_TTY_FD" || return 1
+        read -r TTY_ANSWER <&"$OF_TTY_FD" || TTY_ANSWER=""
+        return 0
+    fi
+    [ -r /dev/tty ] || return 1
+    printf '%s [s/N] ' "$1" > /dev/tty
+    read -r TTY_ANSWER < /dev/tty || TTY_ANSWER=""
+}
+
 confirm() {
     [ "$ASSUME_YES" -eq 1 ] && return 0
     [ "$DRY_RUN" -eq 1 ] && return 0
-    # Si s'executa amb "curl | bash", stdin és el script: es pregunta a /dev/tty
-    local tty=/dev/tty answer
-    if [ -r "$tty" ]; then
-        printf '%s [s/N] ' "$1" > "$tty"
-        read -r answer < "$tty" || answer=""
-    else
-        die "Cal confirmació però no hi ha terminal. Torna-ho a executar amb --yes."
-    fi
-    case "$answer" in s|S|si|SI|sí|Sí|y|Y|yes) return 0 ;; *) die "Cancel·lat." ;; esac
+    tty_answer "$1" || die "Cal confirmació però no hi ha terminal. Torna-ho a executar amb --yes."
+    case "$TTY_ANSWER" in s|S|si|SI|sí|Sí|y|Y|yes) return 0 ;; *) die "Cancel·lat." ;; esac
 }
 
 ask() {
     # Pregunta sí/no; retorna 0 si la resposta és sí (sense terminal: no)
-    local tty=/dev/tty answer
-    [ -r "$tty" ] || return 1
-    printf '%s [s/N] ' "$1" > "$tty"
-    read -r answer < "$tty" || answer=""
-    case "$answer" in s|S|si|SI|sí|Sí|y|Y|yes) return 0 ;; *) return 1 ;; esac
+    tty_answer "$1" || return 1
+    case "$TTY_ANSWER" in s|S|si|SI|sí|Sí|y|Y|yes) return 0 ;; *) return 1 ;; esac
 }
 
 # --- arguments ------------------------------------------------------------------
@@ -139,6 +152,7 @@ while [ $# -gt 0 ]; do
         --send-later) SEND_LATER=1 ;;
         --no-send-later) SEND_LATER=0 ;;
         -y|--yes) ASSUME_YES=1 ;;
+        --_child-result) CHILD_RESULT="${2:?}"; shift ;;
         -h|--help) usage ;;
         *) die "Opció desconeguda: $1 (fes servir --help)" ;;
     esac
@@ -158,7 +172,155 @@ info "Comprovant la instal·lació de Roundcube a $RC_ROOT"
 [ -f "$RC_ROOT/program/include/iniset.php" ] && [ -d "$RC_ROOT/skins" ] && [ -d "$RC_ROOT/plugins" ] \
     || die "No sembla l'arrel de Roundcube (falten program/include/iniset.php, skins/ o plugins/). Executa l'script des de la carpeta de Roundcube."
 [ -f "$CONFIG" ] || die "No existeix $CONFIG"
-[ -w "$CONFIG" ] || [ "$DRY_RUN" -eq 1 ] || die "No es pot escriure $CONFIG (executa-ho com a root o amb sudo)."
+if [ -n "$CHILD_RESULT" ]; then
+    [ -w "$CONFIG" ] || [ "$DRY_RUN" -eq 1 ] || die "L'usuari $(id -un) no pot escriure $CONFIG: revisa'n el propietari i els permisos."
+    for d in "$RC_ROOT/skins" "$RC_ROOT/plugins"; do
+        [ -w "$d" ] || [ "$DRY_RUN" -eq 1 ] || die "L'usuari $(id -un) no pot escriure a $d: revisa'n el propietari i els permisos."
+    done
+else
+    [ -w "$CONFIG" ] || [ "$DRY_RUN" -eq 1 ] || die "No es pot escriure $CONFIG (executa-ho com a root o amb sudo)."
+fi
+
+# Propietari dels fitxers (el mateix que els de skins/elastic, o el de la carpeta). stat no segueix
+# enllaços simbòlics: és el propietari de l'entrada mateixa.
+OWNER="$(stat -c '%U:%G' "$RC_ROOT/skins/elastic" 2>/dev/null || stat -c '%U:%G' "$RC_ROOT/skins")"
+IS_ROOT=0
+if [ "$(id -u)" -eq 0 ]; then IS_ROOT=1; fi
+
+# Canvia el propietari només si som root (un usuari normal ja és el propietari del que crea)
+own() {
+    if [ "$IS_ROOT" -eq 1 ] && [ "$DRY_RUN" -eq 0 ]; then
+        chown -h "$@" 2> /dev/null || return 1
+    fi
+    return 0
+}
+
+# --- privilegis -------------------------------------------------------------------
+# La carpeta de Roundcube sol ser de l'usuari del servidor web, que en pot modificar els fitxers i
+# posar-hi enllaços simbòlics. Executat com a root, l'script no ha d'executar PHP de dins de la carpeta
+# ni escriure-hi: ho fa tot com a l'usuari que la controla (runuser) i root només escriu
+# /etc/cron.d/si_send_later.
+
+# Usuari que controla la carpeta de Roundcube:
+#   ""          ningú més que root (tot és de root i no és modificable pel grup ni per altres)
+#   <usuari>    l'únic usuari (no root) propietari d'alguna de les rutes que l'script toca
+#   MULTI:<...> més d'un usuari diferent
+#   NOWEB       rutes de root modificables pel grup o per altres, sense usuari web conegut
+rc_controller() {
+    local p o owners="" gw=0
+    for p in "$RC_ROOT" "$RC_ROOT/config" "$CONFIG" "$RC_ROOT/skins" "$RC_ROOT/skins/elastic" "$RC_ROOT/plugins" \
+        "$RC_ROOT/skins/$SKIN" "$RC_ROOT/plugins/$PLUGIN" "$RC_ROOT/plugins/$SL_PLUGIN" \
+        "$RC_ROOT/skins/$LEGACY_SKIN" "$RC_ROOT/plugins/$LEGACY_PLUGIN" "$RC_ROOT/si_outlook_fluent-backups"; do
+        if [ ! -e "$p" ] && [ ! -L "$p" ]; then continue; fi
+        o="$(stat -c '%U' "$p" 2> /dev/null || true)"
+        if [ -n "$o" ] && [ "$o" != "root" ]; then
+            case " $owners " in *" $o "*) ;; *) owners="$owners $o" ;; esac
+        elif [ ! -L "$p" ] && [ -n "$(find "$p" -maxdepth 0 -perm /022 2> /dev/null)" ]; then
+            gw=1
+        fi
+    done
+    owners="${owners# }"
+    case "$owners" in
+        *" "*) printf 'MULTI:%s' "$owners" ;;
+        ?*) printf '%s' "$owners" ;;
+        *) if [ "$gw" -eq 1 ]; then o="$(web_user)"; printf '%s' "${o:-NOWEB}"; fi ;;
+    esac
+}
+
+# Descarrega el repositori (o en copia --source) a una carpeta temporal: SRC
+fetch_source() {
+    if [ -n "$SOURCE" ] && [ "${1:-}" != "copy" ]; then
+        SRC="$(cd "$SOURCE" && pwd)"
+        info "Fent servir la còpia local $SRC"
+        return 0
+    fi
+    WORK="$(mktemp -d)"
+    chmod 755 "$WORK"
+    mkdir -p "$WORK/src"
+    if [ -n "$SOURCE" ]; then
+        (cd "$SOURCE" && tar --exclude=.git -cf - .) | tar -xf - -C "$WORK/src" || die "No s'ha pogut copiar $SOURCE"
+        info "Fent servir la còpia local $SOURCE"
+    else
+        URL="https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH"
+        info "Descarregant $REPO ($BRANCH)"
+        if command -v curl > /dev/null; then
+            curl -fsSL "$URL" -o "$WORK/src.tar.gz" || die "No s'ha pogut descarregar $URL"
+        elif command -v wget > /dev/null; then
+            wget -q "$URL" -O "$WORK/src.tar.gz" || die "No s'ha pogut descarregar $URL"
+        else
+            die "Cal curl o wget (o fes servir --source amb una còpia local del repositori)."
+        fi
+        tar -xzf "$WORK/src.tar.gz" -C "$WORK/src" --strip-components=1 || die "El fitxer descarregat no és vàlid."
+        rm -f "$WORK/src.tar.gz"
+        ok "Descarregat"
+    fi
+    chmod -R a+rX,go-w "$WORK/src"
+    SRC="$WORK/src"
+}
+
+WORK=""
+cleanup() { if [ -n "$WORK" ]; then rm -rf "$WORK"; fi; if [ -n "${ROOT_RESULT:-}" ]; then rm -f "$ROOT_RESULT"; fi; }
+trap cleanup EXIT
+
+# Root: fase sense privilegis amb l'usuari que controla la carpeta i, després, la tasca de cron
+drop_privileges() {
+    local u="$1" rc=0 arg skip=0 child=() line action="" lockdown=""
+    command -v runuser > /dev/null || die "Cal l'ordre runuser (util-linux) per no treballar com a root dins de $RC_ROOT. Instal·la-la o executa l'script com a $u: sudo -u $u bash install.sh"
+    id "$u" > /dev/null 2>&1 || die "L'usuari $u (propietari de fitxers de Roundcube) no existeix."
+    info "La carpeta de Roundcube és de l'usuari $u: els fitxers es copien i es modifiquen com a $u (root només escriu $SL_CRON)"
+
+    # Codi a instal·lar: una còpia de root, que l'usuari pot llegir però no modificar
+    fetch_source copy
+    [ -f "$SRC/install.sh" ] || die "La còpia del repositori no té install.sh"
+
+    # Arguments originals, sense --source/--branch (la fase sense privilegis fa servir la còpia de root)
+    for arg in "${ORIG_ARGS[@]}"; do
+        if [ "$skip" -eq 1 ]; then skip=0; continue; fi
+        case "$arg" in
+            --source|--branch) skip=1 ;;
+            --_child-result) skip=1 ;;
+            *) child+=("$arg") ;;
+        esac
+    done
+
+    ROOT_RESULT="$(mktemp)"
+    chown "$u" "$ROOT_RESULT"
+    chmod 600 "$ROOT_RESULT"
+
+    PHP_BIN="$(command -v php || true)"
+    if { exec 3<> /dev/tty; } 2> /dev/null; then
+        runuser -u "$u" -- env HOME=/tmp OF_TTY_FD=3 PATH="$PATH" bash "$SRC/install.sh" \
+            "${child[@]}" --source "$SRC" --_child-result "$ROOT_RESULT" || rc=$?
+        exec 3>&-
+    else
+        runuser -u "$u" -- env HOME=/tmp PATH="$PATH" bash "$SRC/install.sh" \
+            "${child[@]}" --source "$SRC" --_child-result "$ROOT_RESULT" < /dev/null || rc=$?
+    fi
+    [ "$rc" -eq 0 ] || exit "$rc"
+
+    # Petició de la fase sense privilegis: només es fan servir valors fixos. L'usuari, l'ordre i
+    # les rutes de la tasca de cron les decideix root.
+    while IFS= read -r line; do
+        case "$line" in
+            CRON=install|CRON=remove|CRON=keep) action="${line#CRON=}" ;;
+            LOCKDOWN=0|LOCKDOWN=1) lockdown="${line#LOCKDOWN=}" ;;
+        esac
+    done < "$ROOT_RESULT"
+
+    case "$action" in
+        install)
+            SL_LOCKDOWN="${lockdown:-0}"
+            # El bloqueig no es treu mai d'una tasca nostra que ja el porti
+            if [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON" && grep -qF 'disable_functions' "$SL_CRON"; then
+                SL_LOCKDOWN=1
+            fi
+            install_cron ;;
+        remove) remove_cron ;;
+        keep) ok "Tasca de cron: sense canvis" ;;
+    esac
+    exit 0
+}
+
 
 RC_VERSION="$(sed -n "s/.*define('RCMAIL_VERSION', *'\([^']*\)').*/\1/p" "$RC_ROOT/program/include/iniset.php" | head -n1)"
 [ -n "$RC_VERSION" ] || die "No s'ha pogut llegir la versió de Roundcube."
@@ -170,8 +332,6 @@ esac
 PHP_BIN="$(command -v php || true)"
 [ -n "$PHP_BIN" ] || die "No es troba l'ordre 'php' (cal per validar la configuració)."
 
-# Propietari dels fitxers (el mateix que els de skins/elastic, o el de la carpeta)
-OWNER="$(stat -c '%U:%G' "$RC_ROOT/skins/elastic" 2>/dev/null || stat -c '%U:%G' "$RC_ROOT/skins")"
 
 # --- bloc de configuració ---------------------------------------------------------
 remove_block() {
@@ -229,7 +389,7 @@ write_config() {
         return 0
     fi
 
-    mkdir -p "$BACKUP_DIR"
+    ensure_backup_dir
     # Només una còpia per execució: la de l'estat original
     if [ ! -f "$backup" ]; then
         cp -p "$CONFIG" "$backup"
@@ -310,7 +470,9 @@ smtp25_ok() {
 # Transport configurat a plugins/si_send_later/config.inc.php (el que farà servir el plugin;
 # si no hi és, 'sendmail', com el valor per defecte del codi)
 sl_configured_transport() {
-    SL_CFG_FILE="$1" "$PHP_BIN" -r '
+    # Mai com a root: el fitxer és modificable per l'usuari web. Si no es pot executar com a
+    # l'usuari web, "?" (no se sap).
+    as_owner env SL_CFG_FILE="$1" "$PHP_BIN" -r '
         error_reporting(0);
         $config = [];
         ob_start();
@@ -318,7 +480,7 @@ sl_configured_transport() {
         ob_end_clean();
         $t = isset($config["si_send_later_transport"]) ? (string) $config["si_send_later_transport"] : "sendmail";
         echo $t === "" ? "sendmail" : $t;
-    ' 2> /dev/null || printf 'sendmail'
+    ' 2> /dev/null || printf '?'
 }
 
 sl_cron_line() {
@@ -344,14 +506,6 @@ install_cron() {
         printf '      * * * * * %s\n' "$(sl_cron_cmd)"
         return 0
     fi
-    # Fitxers que una tasca anterior executada com a root pot haver deixat de root:
-    # l'usuari del servidor web no els podria obrir i no s'enviaria res
-    local f
-    for f in "$RC_ROOT/temp/si_send_later.lock" "$RC_ROOT/logs/si_send_later.log" "$RC_ROOT/logs/si_send_later"; do
-        if [ -f "$f" ] && [ "$(stat -c '%U' "$f" 2> /dev/null)" = "root" ]; then
-            run chown "$WEB_USER" "$f" && ok "Propietari de ${f#"$RC_ROOT"/} → $WEB_USER (era root)"
-        fi
-    done
     if [ -d "$(dirname "$SL_CRON")" ] && { [ -w "$(dirname "$SL_CRON")" ] || [ "$DRY_RUN" -eq 1 ]; }; then
         if [ -f "$SL_CRON" ] && ! grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON"; then
             warn "$SL_CRON ja existeix i és d'una altra instal·lació de Roundcube: no es toca."
@@ -370,21 +524,93 @@ install_cron() {
         else
             ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER)"
         fi
+    elif [ -f "$SL_CRON" ] && grep -qxF "$(sl_cron_line)" "$SL_CRON"; then
+        ok "Tasca de cron: $SL_CRON ja hi és i és correcta (cada minut, usuari $WEB_USER)"
     else
-        warn "No es pot escriure $SL_CRON. Afegeix aquesta línia al cron de l'usuari $WEB_USER (crontab -u $WEB_USER -e):"
+        warn "No es pot escriure $SL_CRON (cal root). Afegeix aquesta línia al cron de l'usuari $WEB_USER (crontab -u $WEB_USER -e),"
+        warn "o torna a executar l'script amb sudo perquè la creï:"
         printf '      * * * * * %s\n' "$(sl_cron_cmd)"
     fi
 }
 
 as_owner() {
-    # Executa l'ordre amb l'usuari del servidor web (si som root), com farà el cron
+    # Executa l'ordre amb l'usuari del servidor web, com farà el cron. Si som root i no es pot
+    # (sense usuari web o sense runuser), NO s'executa: mai PHP de dins de Roundcube com a root.
     local u
-    u="$(web_user)"
-    if [ "$(id -u)" -eq 0 ] && [ -n "$u" ] && command -v runuser > /dev/null; then
-        runuser -u "$u" -- "$@"
-    else
+    if [ "$(id -u)" -ne 0 ]; then
         "$@"
+        return
     fi
+    u="$(web_user)"
+    if [ -z "$u" ] || ! command -v runuser > /dev/null; then
+        return 126
+    fi
+    runuser -u "$u" -- env HOME=/tmp "$@"
+}
+
+# Fitxers que una tasca de cron anterior executada com a root va deixar de root dins de temp/ i
+# logs/: l'usuari web no els pot obrir i el cron no enviaria res. L'usuari web els substitueix per
+# una còpia seva (la carpeta és seva). Sense chown de root: seguiria enllaços simbòlics.
+LEFTOVERS_SH='
+for f; do
+    if [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %U "$f" 2> /dev/null)" = "root" ]; then
+        t="$f.new.$$"
+        if cat "$f" > "$t" 2> /dev/null && mv -f "$t" "$f" 2> /dev/null; then
+            echo "  ✔ ${f##*/} era de root (d'"'"'una tasca de cron anterior): ara és de $(id -un)"
+        else
+            rm -f "$t"
+            echo "  ! ${f##*/} és de root i $(id -un) no el pot substituir: sudo rm $f" >&2
+        fi
+    fi
+done'
+fix_root_leftovers() {
+    local files=("$RC_ROOT/temp/si_send_later.lock" "$RC_ROOT/logs/si_send_later.log" "$RC_ROOT/logs/si_send_later")
+    [ "$DRY_RUN" -eq 1 ] && return 0
+    if [ "$IS_ROOT" -eq 1 ]; then
+        as_owner bash -c "$LEFTOVERS_SH" _ "${files[@]}" || true
+    else
+        bash -c "$LEFTOVERS_SH" _ "${files[@]}" || true
+    fi
+}
+
+# Tasca de cron: a la fase sense privilegis es demana a root; si no, es fa aquí mateix
+cron_request() {
+    if [ -n "$CHILD_RESULT" ]; then
+        if [ "$DRY_RUN" -eq 0 ] || [ "$1" != "none" ]; then
+            printf 'CRON=%s\nLOCKDOWN=%s\n' "$1" "$SL_LOCKDOWN" > "$CHILD_RESULT"
+        fi
+        return 0
+    fi
+    case "$1" in
+        install) install_cron ;;
+        remove) remove_cron ;;
+        keep) ok "Tasca de cron: sense canvis" ;;
+    esac
+}
+
+# Carpeta de còpies de seguretat. Si és de root (versions anteriors de l'script executades com a
+# root), l'usuari web no hi pot escriure: es reanomena (les còpies antigues s'hi conserven) i se'n
+# crea una de nova. Si no es pot, s'explica com resoldre-ho.
+ensure_backup_dir() {
+    local base="$RC_ROOT/si_outlook_fluent-backups" old who
+    if [ "$DRY_RUN" -eq 1 ] || [ -n "${BACKUP_READY:-}" ]; then
+        return 0
+    fi
+    if [ -L "$base" ]; then
+        die "$base és un enllaç simbòlic: treu-lo (les còpies de seguretat han de quedar dins de Roundcube)."
+    fi
+    if [ -e "$base" ] && ! { [ -d "$base" ] && [ -w "$base" ] && [ -x "$base" ]; }; then
+        who="$(stat -c '%U' "$base" 2> /dev/null || echo '?')"
+        old="$base-$who-$STAMP"
+        if mv "$base" "$old" 2> /dev/null; then
+            warn "si_outlook_fluent-backups era de $who (d'una versió anterior de l'script executada com a root) i $(id -un) no hi pot escriure:"
+            warn "s'ha reanomenat a ${old##*/} (les còpies antigues hi són) i se'n crea una de nova."
+        else
+            die "$(id -un) no pot escriure a $base (és de $who). Arregla-ho amb: sudo chown -R $(id -un): '$base'  i torna a executar l'script."
+        fi
+    fi
+    mkdir -p "$BACKUP_DIR" || die "No es pot crear $BACKUP_DIR"
+    BACKUP_READY=1
 }
 
 remove_cron() {
@@ -394,6 +620,18 @@ remove_cron() {
     fi
 }
 
+# --- root: treballar com a l'usuari que controla la carpeta ---------------------------
+# (abans de qualsevol escriptura dins de $RC_ROOT; fins aquí l'script només ha llegit)
+if [ "$IS_ROOT" -eq 1 ] && [ -z "$CHILD_RESULT" ]; then
+    CONTROLLER="$(rc_controller)"
+    case "$CONTROLLER" in
+        MULTI:*) die "Les carpetes de Roundcube són de diversos usuaris (${CONTROLLER#MULTI:}): no se sap amb quin treballar sense fer-ho com a root. Deixa-les d'un sol usuari o executa l'script com a l'usuari que toqui (sudo -u USUARI bash install.sh)." ;;
+        NOWEB) die "Hi ha carpetes de Roundcube de root que el grup o altres usuaris poden modificar, i no se sap quin és l'usuari del servidor web (temp/ i logs/ són de root). Corregeix els permisos o executa l'script com a l'usuari web." ;;
+        "") ;; # tot és de root i ningú més ho pot modificar: root pot treballar-hi directament
+        *) drop_privileges "$CONTROLLER" ;;
+    esac
+fi
+
 # --- desinstal·lació ---------------------------------------------------------------
 if [ "$UNINSTALL" -eq 1 ]; then
     info "Desinstal·lant si_outlook_fluent"
@@ -401,9 +639,10 @@ if [ "$UNINSTALL" -eq 1 ]; then
     write_config 0
     if grep -qF "$LEGACY_BEGIN" "$CONFIG"; then write_config 0 legacy; fi
     if grep -qF "$SL_BEGIN" "$CONFIG"; then write_config 0 sl; fi
-    remove_cron
+    cron_request remove
     for dir in "skins/$SKIN" "skins/$LEGACY_SKIN" "plugins/$PLUGIN" "plugins/$LEGACY_PLUGIN" "plugins/$SL_PLUGIN"; do
-        if [ -d "$RC_ROOT/$dir" ]; then
+        if [ -d "$RC_ROOT/$dir" ] || [ -L "$RC_ROOT/$dir" ]; then
+            ensure_backup_dir
             run mkdir -p "$BACKUP_DIR/$(dirname "$dir")"
             run mv "$RC_ROOT/$dir" "$BACKUP_DIR/$dir"
             ok "$dir → si_outlook_fluent-backups/$STAMP/$dir"
@@ -420,29 +659,7 @@ fi
 ok "Tema Elastic present"
 
 # --- 2. obtenir els fitxers ---------------------------------------------------------
-WORK=""
-cleanup() { if [ -n "$WORK" ]; then rm -rf "$WORK"; fi; }
-trap cleanup EXIT
-
-if [ -n "$SOURCE" ]; then
-    SRC="$(cd "$SOURCE" && pwd)"
-    info "Fent servir la còpia local $SRC"
-else
-    WORK="$(mktemp -d)"
-    URL="https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH"
-    info "Descarregant $REPO ($BRANCH)"
-    if command -v curl > /dev/null; then
-        curl -fsSL "$URL" -o "$WORK/src.tar.gz" || die "No s'ha pogut descarregar $URL"
-    elif command -v wget > /dev/null; then
-        wget -q "$URL" -O "$WORK/src.tar.gz" || die "No s'ha pogut descarregar $URL"
-    else
-        die "Cal curl o wget (o fes servir --source amb una còpia local del repositori)."
-    fi
-    mkdir -p "$WORK/src"
-    tar -xzf "$WORK/src.tar.gz" -C "$WORK/src" --strip-components=1 || die "El fitxer descarregat no és vàlid."
-    SRC="$WORK/src"
-    ok "Descarregat"
-fi
+fetch_source
 
 [ -f "$SRC/skins/$SKIN/meta.json" ] || die "No es troba skins/$SKIN a $SRC"
 [ -f "$SRC/plugins/$PLUGIN/$PLUGIN.php" ] || die "No es troba plugins/$PLUGIN a $SRC"
@@ -586,6 +803,7 @@ install_dir() {
             keep_cfg="$(mktemp)"
             cp -p "$dst/config.inc.php" "$keep_cfg"
         fi
+        ensure_backup_dir
         run mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
         run mv "$dst" "$BACKUP_DIR/$rel"
         ok "Versió anterior desada a si_outlook_fluent-backups/$STAMP/$rel"
@@ -596,7 +814,10 @@ install_dir() {
         rm -f "$keep_cfg"
         ok "Conservat el config.inc.php existent de $rel"
     fi
-    run chown -R "$OWNER" "$dst" 2> /dev/null || warn "No s'ha pogut canviar el propietari de $rel a $OWNER"
+    if [ "$IS_ROOT" -eq 1 ] && [ "$DRY_RUN" -eq 0 ]; then
+        # Només quan root treballa directament (tot és de root): -h, sense seguir enllaços
+        chown -R -h "$OWNER" "$dst" 2> /dev/null || warn "No s'ha pogut canviar el propietari de $rel a $OWNER"
+    fi
     ok "Copiat $rel"
 }
 
@@ -609,7 +830,7 @@ migrate_legacy() {
     if [ "$DRY_RUN" -eq 1 ]; then
         printf '    [dry-run] config.inc.php: %s → %s (bloc, $config['"'"'skin'"'"'] i skin_logo)\n' "$LEGACY_SKIN" "$SKIN"
     else
-        mkdir -p "$BACKUP_DIR"
+        ensure_backup_dir
         if [ ! -f "$backup" ]; then cp -p "$CONFIG" "$backup"; ok "Còpia de seguretat: $backup"; fi
         tmp="$(mktemp)"
         OLD_B="$LEGACY_BEGIN" OLD_E="$LEGACY_END" NEW_B="$MARK_BEGIN" NEW_E="$MARK_END" OLD="$LEGACY_SKIN" NEW="$SKIN" SQ="'" awk '
@@ -637,6 +858,7 @@ migrate_legacy() {
 
     # 2. La carpeta antiga del tema surt de skins/ (si no, el selector mostraria dos temes)
     if [ -d "$RC_ROOT/skins/$LEGACY_SKIN" ]; then
+        ensure_backup_dir
         run mkdir -p "$BACKUP_DIR/skins"
         run mv "$RC_ROOT/skins/$LEGACY_SKIN" "$BACKUP_DIR/skins/$LEGACY_SKIN"
         ok "skins/$LEGACY_SKIN → si_outlook_fluent-backups/$STAMP/skins/$LEGACY_SKIN"
@@ -648,6 +870,7 @@ migrate_legacy() {
             LEGACY_PLUGIN_CFG="$(mktemp)"
             sed -e "s/\(['\"]\)${LEGACY_SKIN}_/\1${SKIN}_/g" "$RC_ROOT/plugins/$LEGACY_PLUGIN/config.inc.php" > "$LEGACY_PLUGIN_CFG"
         fi
+        ensure_backup_dir
         run mkdir -p "$BACKUP_DIR/plugins"
         run mv "$RC_ROOT/plugins/$LEGACY_PLUGIN" "$BACKUP_DIR/plugins/$LEGACY_PLUGIN"
         ok "plugins/$LEGACY_PLUGIN → si_outlook_fluent-backups/$STAMP/plugins/$LEGACY_PLUGIN"
@@ -713,7 +936,7 @@ install_dir "plugins/$PLUGIN"
 if [ -n "${LEGACY_PLUGIN_CFG:-}" ]; then
     if [ ! -f "$RC_ROOT/plugins/$PLUGIN/config.inc.php" ]; then
         cp "$LEGACY_PLUGIN_CFG" "$RC_ROOT/plugins/$PLUGIN/config.inc.php"
-        chown "$OWNER" "$RC_ROOT/plugins/$PLUGIN/config.inc.php" 2> /dev/null || true
+        own "$OWNER" "$RC_ROOT/plugins/$PLUGIN/config.inc.php" || true
         ok "Configuració de $LEGACY_PLUGIN traspassada a plugins/$PLUGIN/config.inc.php"
     fi
     rm -f "$LEGACY_PLUGIN_CFG"
@@ -735,7 +958,7 @@ if [ "$NEW_VERSION" != "desconeguda" ]; then
         printf '    [dry-run] escriu %s a skins/%s/VERSION\n' "$NEW_VERSION" "$SKIN"
     else
         printf '%s\n' "$NEW_VERSION" > "$RC_ROOT/skins/$SKIN/VERSION"
-        chown "$OWNER" "$RC_ROOT/skins/$SKIN/VERSION" 2> /dev/null || true
+        own "$OWNER" "$RC_ROOT/skins/$SKIN/VERSION" || true
     fi
 fi
 
@@ -762,7 +985,7 @@ if [ "$SEND_LATER" -eq 1 ]; then
                     printf '// executar cap programa del sistema (porta -d disable_functions). Vegeu el README.\n'
                     printf "\$config['si_send_later_transport'] = 'smtp';\n"
                 } > "$SL_CFG"
-                chown "$OWNER" "$SL_CFG" 2> /dev/null || true
+                own "$OWNER" "$SL_CFG" || true
             fi
             ok "Creat plugins/$SL_PLUGIN/config.inc.php: enviament per SMTP a localhost:25, sense autenticació"
         else
@@ -770,7 +993,7 @@ if [ "$SEND_LATER" -eq 1 ]; then
                 printf '    [dry-run] crea %s (sendmail: localhost:25 no respon)\n' "plugins/$SL_PLUGIN/config.inc.php"
             else
                 printf '<?php\n\n// Opcions locals de si_send_later (vegeu config.inc.php.dist)\n$config = [];\n' > "$SL_CFG"
-                chown "$OWNER" "$SL_CFG" 2> /dev/null || true
+                own "$OWNER" "$SL_CFG" || true
             fi
             ok "Creat plugins/$SL_PLUGIN/config.inc.php (enviament amb sendmail, sense autenticació)"
             warn "localhost:25 no respon: s'enviarà amb sendmail i la tasca de cron ha de poder executar-lo,"
@@ -784,6 +1007,11 @@ if [ "$SEND_LATER" -eq 1 ]; then
         SL_TRANSPORT="$(sl_configured_transport "$SL_CFG")"
         if [ "$SL_TRANSPORT" = "smtp" ]; then
             SL_LOCKDOWN=1
+        fi
+        if [ "$SL_TRANSPORT" = "?" ]; then
+            SL_CRON_ACTION=keep
+            warn "No s'ha pogut llegir el transport de plugins/$SL_PLUGIN/config.inc.php sense executar-lo com a root"
+            warn "(cal l'usuari del servidor web i runuser): la tasca de cron es conserva tal com està."
         fi
         if [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON" && grep -qF 'disable_functions' "$SL_CRON"; then
             if [ "$SL_LOCKDOWN" -eq 0 ]; then
@@ -817,7 +1045,8 @@ if [ "$SEND_LATER" -eq 1 ]; then
     else
         warn "No s'ha pogut crear la taula si_send_later: es tornarà a provar en el primer enviament (vegeu plugins/$SL_PLUGIN/README.md)."
     fi
-    install_cron
+    fix_root_leftovers
+    cron_request "${SL_CRON_ACTION:-install}"
     if [ "$SL_NEW" -eq 1 ]; then
         write_config 1 sl
     fi
