@@ -81,6 +81,9 @@ SL_PLUGIN="si_send_later"
 SL_BEGIN="// >>> si_send_later (install.sh) — no editar aquest bloc a mà"
 SL_END="// <<< si_send_later (install.sh)"
 SL_CRON="/etc/cron.d/si_send_later"
+# Amb el transport 'smtp', la tasca de cron s'executa sense poder llançar programes del sistema
+SL_DISABLE="exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec"
+SL_LOCKDOWN=0          # 1 = la tasca de cron porta -d disable_functions=$SL_DISABLE
 
 # --- utilitats ------------------------------------------------------------------
 if [ -t 1 ]; then
@@ -284,7 +287,38 @@ web_user() {
 
 sl_cron_cmd() {
     # Rutes entre cometes simples (poden tenir espais)
-    printf "'%s' '%s' > /dev/null 2>&1" "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+    if [ "$SL_LOCKDOWN" -eq 1 ]; then
+        printf "'%s' -d 'disable_functions=%s' '%s' > /dev/null 2>&1" "$PHP_BIN" "$SL_DISABLE" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+    else
+        printf "'%s' '%s' > /dev/null 2>&1" "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+    fi
+}
+
+# El servidor de correu local respon a localhost:25 (salutació SMTP 220)?
+smtp25_ok() {
+    "$PHP_BIN" -r '
+        $s = @fsockopen("localhost", 25, $errno, $errstr, 5);
+        if (!$s) { exit(1); }
+        stream_set_timeout($s, 5);
+        $line = (string) fgets($s, 512);
+        @fwrite($s, "QUIT\r\n");
+        fclose($s);
+        exit(strncmp($line, "220", 3) === 0 ? 0 : 1);
+    ' > /dev/null 2>&1
+}
+
+# Transport configurat a plugins/si_send_later/config.inc.php (el que farà servir el plugin;
+# si no hi és, 'sendmail', com el valor per defecte del codi)
+sl_configured_transport() {
+    SL_CFG_FILE="$1" "$PHP_BIN" -r '
+        error_reporting(0);
+        $config = [];
+        ob_start();
+        include getenv("SL_CFG_FILE");
+        ob_end_clean();
+        $t = isset($config["si_send_later_transport"]) ? (string) $config["si_send_later_transport"] : "sendmail";
+        echo $t === "" ? "sendmail" : $t;
+    ' 2> /dev/null || printf 'sendmail'
 }
 
 sl_cron_line() {
@@ -331,7 +365,11 @@ install_cron() {
             { printf '# si_send_later: envia els correus programats (instal·lat per install.sh)\n'; sl_cron_line; } > "$SL_CRON"
             chmod 644 "$SL_CRON"
         fi
-        ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER)"
+        if [ "$SL_LOCKDOWN" -eq 1 ]; then
+            ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER, sense poder executar programes del sistema)"
+        else
+            ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER)"
+        fi
     else
         warn "No es pot escriure $SL_CRON. Afegeix aquesta línia al cron de l'usuari $WEB_USER (crontab -u $WEB_USER -e):"
         printf '      * * * * * %s\n' "$(sl_cron_cmd)"
@@ -709,11 +747,54 @@ fi
 # --- enviament programat: configuració, taula i cron -----------------------------------
 if [ "$SEND_LATER" -eq 1 ]; then
     SL_CFG="$RC_ROOT/plugins/$SL_PLUGIN/config.inc.php"
-    if [ ! -f "$SL_CFG" ] && [ "$DRY_RUN" -eq 0 ]; then
-        # Ha de definir $config (encara que sigui buit): si no, Roundcube anota un error a cada petició
-        printf '<?php\n\n// Opcions locals de si_send_later (vegeu config.inc.php.dist)\n$config = [];\n' > "$SL_CFG"
-        chown "$OWNER" "$SL_CFG" 2> /dev/null || true
-        ok "Creat plugins/$SL_PLUGIN/config.inc.php (enviament amb sendmail, sense autenticació)"
+    if [ ! -f "$SL_CFG" ]; then
+        # Instal·lació nova: si el servidor de correu local respon a localhost:25, s'envia per SMTP
+        # i la tasca de cron no pot executar programes del sistema. Si no, sendmail (valor per defecte).
+        if smtp25_ok; then
+            SL_LOCKDOWN=1
+            if [ "$DRY_RUN" -eq 1 ]; then
+                printf "    [dry-run] crea %s amb si_send_later_transport = 'smtp' (localhost:25 respon)\n" "plugins/$SL_PLUGIN/config.inc.php"
+            else
+                # Ha de definir $config (encara que sigui buit): si no, Roundcube anota un error a cada petició
+                {
+                    printf '<?php\n\n// Opcions locals de si_send_later (vegeu config.inc.php.dist)\n$config = [];\n\n'
+                    printf '// install.sh: localhost:25 responia en instal·lar. Amb SMTP, la tasca de cron no necessita\n'
+                    printf '// executar cap programa del sistema (porta -d disable_functions). Vegeu el README.\n'
+                    printf "\$config['si_send_later_transport'] = 'smtp';\n"
+                } > "$SL_CFG"
+                chown "$OWNER" "$SL_CFG" 2> /dev/null || true
+            fi
+            ok "Creat plugins/$SL_PLUGIN/config.inc.php: enviament per SMTP a localhost:25, sense autenticació"
+        else
+            if [ "$DRY_RUN" -eq 1 ]; then
+                printf '    [dry-run] crea %s (sendmail: localhost:25 no respon)\n' "plugins/$SL_PLUGIN/config.inc.php"
+            else
+                printf '<?php\n\n// Opcions locals de si_send_later (vegeu config.inc.php.dist)\n$config = [];\n' > "$SL_CFG"
+                chown "$OWNER" "$SL_CFG" 2> /dev/null || true
+            fi
+            ok "Creat plugins/$SL_PLUGIN/config.inc.php (enviament amb sendmail, sense autenticació)"
+            warn "localhost:25 no respon: s'enviarà amb sendmail i la tasca de cron ha de poder executar-lo,"
+            warn "així que NO porta el bloqueig de programes del sistema. Si actives el servidor SMTP local, posa"
+            warn "\$config['si_send_later_transport'] = 'smtp'; a plugins/$SL_PLUGIN/config.inc.php i torna a executar"
+            warn "l'script per afegir el bloqueig a la tasca (vegeu plugins/$SL_PLUGIN/README.md)."
+        fi
+    else
+        # Actualització: es conserva el config.inc.php de l'usuari. El bloqueig s'afegeix si el transport
+        # és 'smtp' i no es treu mai d'una tasca nostra que ja el porti.
+        SL_TRANSPORT="$(sl_configured_transport "$SL_CFG")"
+        if [ "$SL_TRANSPORT" = "smtp" ]; then
+            SL_LOCKDOWN=1
+        fi
+        if [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON" && grep -qF 'disable_functions' "$SL_CRON"; then
+            if [ "$SL_LOCKDOWN" -eq 0 ]; then
+                warn "La tasca de cron ja bloqueja els programes del sistema, però el transport és '$SL_TRANSPORT':"
+                warn "es manté el bloqueig. Amb 'sendmail' no s'enviarà res; posa \$config['si_send_later_transport'] = 'smtp';"
+            fi
+            SL_LOCKDOWN=1
+        fi
+    fi
+    if [ ! -f "$SL_CFG" ]; then
+        : # dry-run d'una instal·lació nova
     elif [ -f "$SL_CFG" ] && ! grep -q '\$config' "$SL_CFG" && grep -q '?>' "$SL_CFG"; then
         warn "plugins/$SL_PLUGIN/config.inc.php no defineix \$config: afegeix-hi \$config = []; abans de ?>."
     elif [ -f "$SL_CFG" ] && ! grep -q '\$config' "$SL_CFG"; then

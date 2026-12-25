@@ -350,6 +350,16 @@ class si_send_later_queue
      */
     private function transmit_sendmail($from, $rcpts, $raw)
     {
+        // Amb disable_functions (p. ex. la tasca de cron amb -d disable_functions=...proc_open...)
+        // proc_open no existeix: cridar-lo seria un error fatal que aturaria tota la cua
+        foreach (['proc_open', 'escapeshellarg'] as $fn) {
+            if (!function_exists($fn)) {
+                return $fn . "() està desactivat (disable_functions) i no es pot executar sendmail."
+                    . " Feu servir el transport SMTP: \$config['si_send_later_transport'] = 'smtp';"
+                    . ' a plugins/si_send_later/config.inc.php (vegeu el README).';
+            }
+        }
+
         $cmd = trim((string) $this->config->get('si_send_later_sendmail', '/usr/sbin/sendmail -i'));
         if ($cmd === '') {
             return 'si_send_later_sendmail buit';
