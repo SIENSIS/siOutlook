@@ -73,24 +73,43 @@ Amb l'script del repositori (des de l'arrel de Roundcube):
 curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash -s -- --send-later
 ```
 
-Sense l'opció, l'script ho pregunta (i, si el plugin ja hi és, l'actualitza). Fa:
+Sense l'opció, l'script ho pregunta (i, si el plugin ja hi és, l'actualitza). En una instal·lació nova fa:
 
-1. Copia `plugins/si_send_later` i crea un `config.inc.php` buit (els valors per defecte són a `config.inc.php.dist`).
+1. Copia `plugins/si_send_later` i hi crea el `config.inc.php` (els valors per defecte són a `config.inc.php.dist`):
+   - si `localhost:25` respon (salutació SMTP `220`), amb `$config['si_send_later_transport'] = 'smtp';`;
+   - si no, sense cap opció (transport `sendmail`, el valor per defecte), i ho avisa.
+
+   En una actualització, el `config.inc.php` existent es conserva tal com està.
 2. Crea la taula `si_send_later` (`bin/send_due.php --init`; MySQL/MariaDB, PostgreSQL i SQLite).
-3. Si `localhost:25` respon, configura el transport `smtp` (vegeu [Com s'envia](#com-senvia)).
-4. Crea `/etc/cron.d/si_send_later` perquè cada minut s'executi `bin/send_due.php` amb l'usuari del servidor
-   web (amb `-d disable_functions=...` si el transport és `smtp`).
-5. Afegeix el plugin a `$config['plugins']` en un bloc marcat de `config/config.inc.php`.
+3. Crea `/etc/cron.d/si_send_later` perquè cada minut s'executi `bin/send_due.php` amb l'usuari del servidor
+   web. Amb el transport `smtp` hi afegeix `-d disable_functions=...` (la tasca no pot executar programes del
+   sistema; vegeu [Com s'envia](#com-senvia)); amb `sendmail`, no.
+4. Afegeix el plugin a `$config['plugins']` en un bloc marcat de `config/config.inc.php`.
 
-Manualment:
+### Manualment
+
+**Opció recomanada: transport `smtp` i la tasca sense poder executar programes del sistema** (cal un servidor
+SMTP que accepti correu de localhost sense autenticar, p. ex. el Postfix local):
 
 ```bash
 cp -r si_send_later /var/www/roundcube/plugins/
+printf '%s\n' '<?php' '$config = [];' "\$config['si_send_later_transport'] = 'smtp';" \
+    | sudo -u www-data tee /var/www/roundcube/plugins/si_send_later/config.inc.php > /dev/null
+sudo -u www-data php /var/www/roundcube/plugins/si_send_later/bin/send_due.php --init
+echo '* * * * * www-data php -d disable_functions=exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec /var/www/roundcube/plugins/si_send_later/bin/send_due.php > /dev/null 2>&1' | sudo tee /etc/cron.d/si_send_later
+```
+
+**Alternativa: `sendmail`** (si no hi ha SMTP a localhost). La tasca ha de poder executar `sendmail`, així que
+no porta el bloqueig:
+
+```bash
+cp -r si_send_later /var/www/roundcube/plugins/
+printf '%s\n' '<?php' '$config = [];' | sudo -u www-data tee /var/www/roundcube/plugins/si_send_later/config.inc.php > /dev/null
 sudo -u www-data php /var/www/roundcube/plugins/si_send_later/bin/send_due.php --init
 echo '* * * * * www-data php /var/www/roundcube/plugins/si_send_later/bin/send_due.php > /dev/null 2>&1' | sudo tee /etc/cron.d/si_send_later
 ```
 
-i afegir `'si_send_later'` a `$config['plugins']`.
+En tots dos casos, cal afegir `'si_send_later'` a `$config['plugins']`.
 
 ## Configuració
 

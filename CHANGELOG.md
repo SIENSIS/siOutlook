@@ -10,7 +10,21 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 ## Sense publicar
 
+_(cap canvi)_
+
+## 1.6.6 — 2026-12-25
+
+### Seguretat
+- **install.sh:** la fase sense privilegis hereta el terminal de qui ha fet `sudo` (el descriptor 3 que root
+  li passa per a les preguntes i el terminal de control), i el PHP de Roundcube que s'hi executa el pot
+  modificar l'usuari web: podia obrir `/dev/tty` i llegir-ne o escriure-hi (reproduït). Ara tot el PHP de
+  Roundcube (transport, taula, migració) s'executa amb `setsid -w` (sessió nova sense terminal de control),
+  amb el descriptor 3 tancat (`3>&-`) i stdin des de `/dev/null`. Sense `setsid`, aquell pas se salta i s'avisa.
+
 ### Documentació
+- README de si_send_later: el pas 1 de la instal·lació explica que el `config.inc.php` es crea amb el
+  transport `smtp` si `localhost:25` respon (i que en actualitzar es conserva). La instal·lació manual posa
+  primer l'opció recomanada (transport `smtp` i tasca amb `-d disable_functions`) i després la de `sendmail`.
 - README: instal·lació, actualització i configuració al dia (qui fa cada pas quan s'executa amb `sudo`,
   què es conserva en actualitzar, configuració de l'enviament programat, desinstal·lació). L'exemple del
   logo fa servir adreces d'exemple (`example.com`).
