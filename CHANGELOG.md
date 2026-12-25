@@ -12,6 +12,31 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.6.5 — 2026-12-25
+
+### Seguretat
+- **install.sh executat com a root ja no executa codi de l'usuari web.** Fins ara, en actualitzar,
+  feia `include` de `plugins/si_send_later/config.inc.php` com a root: qui controlés l'usuari del servidor
+  web podia executar codi com a root en la següent actualització (reproduït). Ara:
+  - El PHP de Roundcube (transport, taula, migració de preferències) s'executa sempre com a l'usuari web
+    amb `runuser`. Si som root i no es pot (sense usuari web o sense runuser), aquell pas no es fa: s'avisa
+    i la tasca de cron es conserva tal com està. `as_owner` ja no torna a executar com a root.
+  - Si la carpeta de Roundcube és d'un altre usuari, root descarrega el codi en una carpeta pròpia i
+    torna a executar l'script com a aquest usuari, que fa tots els passos dins de Roundcube (copiar, moure,
+    `config.inc.php`, `VERSION`, `sed -i`...). Root només escriu `/etc/cron.d/si_send_later`, amb l'usuari,
+    l'ordre i les rutes que decideix ell. Les preguntes arriben a l'usuari pel terminal ja obert.
+  - Si tot és de root i ningú més ho pot modificar, root hi treballa directament (sense executar PHP de
+    Roundcube). Si les carpetes són de diversos usuaris, o de root però modificables pel grup sense un
+    usuari web conegut, s'atura i explica què fer.
+  - Ja no es fa `chown` com a root dels fitxers que una tasca anterior va deixar de root a `temp/` i `logs/`
+    (podia seguir enllaços simbòlics): l'usuari web els substitueix per una còpia seva.
+
+### Corregit
+- Si `si_outlook_fluent-backups` era de root (d'una versió anterior executada com a root), l'usuari web
+  no hi podia escriure i l'script s'aturava sense explicació. Ara es reanomena (les còpies antigues s'hi
+  conserven) i se'n crea una de nova; si no es pot, s'explica com resoldre-ho.
+- Executat com a usuari web, si la tasca de cron de root ja hi és i és correcta, ho diu en lloc d'avisar.
+
 ## 1.6.4 — 2026-12-25
 
 ### Afegit

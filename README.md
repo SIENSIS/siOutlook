@@ -60,6 +60,8 @@ curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh |
 6. Desa còpies de seguretat a `si_outlook_fluent-backups/<data>/`.
 7. Amb `--send-later`: copia `plugins/si_send_later`, crea la taula, la tasca `/etc/cron.d/si_send_later` i l'activa en un bloc propi de la configuració. Si `localhost:25` respon, hi configura l'enviament per SMTP i la tasca s'executa sense poder llançar programes del sistema (vegeu el [README del plugin](plugins/si_send_later/README.md#com-senvia)).
 
+**Seguretat (root):** la carpeta de Roundcube sol ser de l'usuari del servidor web, que en pot modificar els fitxers. Per això, executat com a root, l'script no hi escriu ni hi executa PHP com a root: torna a executar-se com a l'usuari propietari de la carpeta (amb `runuser`) per fer tots els canvis, i root només escriu `/etc/cron.d/si_send_later`. El PHP de Roundcube s'executa sempre com a l'usuari web; si no es pot, aquell pas se salta i s'avisa. També es pot executar directament com a l'usuari web (`sudo -u www-data bash install.sh`): llavors tot funciona igual excepte la tasca de cron, que l'script mostra per afegir-la a mà.
+
 ## Actualitzar
 
 El **mateix script** serveix per actualitzar: si detecta que ja està instal·lat, compara la versió instal·lada (`skins/si_outlook_fluent/VERSION`, que l'script hi escriu) amb el fitxer `VERSION` de `main` i, si n'hi ha una de nova, substitueix el tema i el plugin **sense tocar la configuració** (ni `config/config.inc.php` ni `plugins/si_outlook_fluent_prefs/config.inc.php`). La versió anterior queda a `si_outlook_fluent-backups/<data>/`.
