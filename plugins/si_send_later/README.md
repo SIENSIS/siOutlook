@@ -15,12 +15,55 @@ Afegeix un botó **Envia més tard** al costat d'**Envia** a la finestra de reda
 
 ## Com s'envia
 
-Des del cron no hi ha la contrasenya de l'usuari, així que l'enviament no s'autentica:
+Des del cron no hi ha la contrasenya de l'usuari, així que l'enviament no s'autentica. Hi ha dos
+transports (`si_send_later_transport`):
 
-- `sendmail` (per defecte): l'ordre `sendmail` del servidor, com fan altres aplicacions que envien
-  avisos amb la funció `mail()`. Cal que el servidor de correu local accepti enviar des de les adreces
-  dels usuaris.
-- `smtp`: SMTP sense autenticar a `si_send_later_smtp_host` (p. ex. el Postfix local, `localhost:25`).
+| Transport | Com envia | La tasca de cron necessita |
+|---|---|---|
+| `sendmail` (per defecte a `config.inc.php.dist`) | Executa l'ordre `si_send_later_sendmail` (`/usr/sbin/sendmail -i`) amb `proc_open`, com les aplicacions que envien amb `mail()`. | Poder executar programes del sistema. |
+| `smtp` | Es connecta per SMTP, sense autenticar, a `si_send_later_smtp_host` (`localhost:25`). | Només una connexió de xarxa local: cap programa del sistema. |
+
+### Opció segura (recomanada): `smtp` i la tasca sense poder executar programes
+
+Amb el transport `smtp`, la tasca de cron pot anar amb PHP sense les funcions que executen programes, de
+manera que, encara que algú aconseguís injectar codi a Roundcube, la tasca no podria llançar ordres:
+
+```
+* * * * * www-data php -d disable_functions=exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec /var/www/roundcube/plugins/si_send_later/bin/send_due.php > /dev/null 2>&1
+```
+
+i a `plugins/si_send_later/config.inc.php`:
+
+```php
+$config['si_send_later_transport'] = 'smtp';
+// $config['si_send_later_smtp_host'] = 'localhost:25';   // per defecte
+```
+
+`install.sh` ho fa sol:
+
+- **Instal·lació nova:** si `localhost:25` respon (salutació SMTP `220`), escriu el transport `smtp` a
+  `config.inc.php` i crea la tasca amb `-d disable_functions`. Si no respon, deixa `sendmail`, crea la tasca
+  sense el bloqueig (sendmail l'ha de poder executar) i ho avisa.
+- **Actualització:** no toca el `config.inc.php`. Afegeix el bloqueig a la tasca si el transport configurat
+  és `smtp`, i no el treu mai d'una tasca que ja el porti.
+
+Si el bloqueig hi és i el transport és `sendmail`, el cron no s'atura amb un error fatal: cada enviament
+falla amb el missatge "proc_open() està desactivat… Feu servir el transport SMTP" (al registre
+`logs/si_send_later` i, després dels reintents, l'avís a l'usuari).
+
+### Coses a tenir en compte amb `smtp` (Postfix)
+
+- **Antispam:** el port 25 és el que fa servir el correu que arriba d'internet, així que el missatge pot
+  passar pels mateixos filtres d'entrada (rspamd, amavis, SpamAssassin, postscreen...). Comproveu que les
+  connexions de `127.0.0.1` / `localhost` no es marquen ni es rebutgen (per exemple, `mynetworks` i les
+  regles locals de l'antispam).
+- **DKIM:** el correu que entra per `smtpd` (port 25) passa per `smtpd_milters`, no per
+  `non_smtpd_milters` (que és el que fa servir `sendmail`). Si el signador DKIM (OpenDKIM, rspamd...) només
+  és a `non_smtpd_milters`, els correus programats sortiran **sense signar**. Afegiu-lo també a
+  `smtpd_milters` i comproveu que signa el que arriba de localhost (p. ex. a OpenDKIM, `InternalHosts`
+  amb `127.0.0.1`).
+- **Remitent:** igual que amb sendmail, el servidor ha d'acceptar enviar des de les adreces dels usuaris
+  sense autenticació des de localhost.
 
 ## Instal·lació
 
@@ -34,8 +77,10 @@ Sense l'opció, l'script ho pregunta (i, si el plugin ja hi és, l'actualitza). 
 
 1. Copia `plugins/si_send_later` i crea un `config.inc.php` buit (els valors per defecte són a `config.inc.php.dist`).
 2. Crea la taula `si_send_later` (`bin/send_due.php --init`; MySQL/MariaDB, PostgreSQL i SQLite).
-3. Crea `/etc/cron.d/si_send_later` perquè cada minut s'executi `bin/send_due.php` amb l'usuari del servidor web.
-4. Afegeix el plugin a `$config['plugins']` en un bloc marcat de `config/config.inc.php`.
+3. Si `localhost:25` respon, configura el transport `smtp` (vegeu [Com s'envia](#com-senvia)).
+4. Crea `/etc/cron.d/si_send_later` perquè cada minut s'executi `bin/send_due.php` amb l'usuari del servidor
+   web (amb `-d disable_functions=...` si el transport és `smtp`).
+5. Afegeix el plugin a `$config['plugins']` en un bloc marcat de `config/config.inc.php`.
 
 Manualment:
 

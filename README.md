@@ -58,7 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh |
 4. Afegeix al final de `config/config.inc.php` un bloc marcat que activa el plugin i posa el tema per defecte. Tornar-lo a executar no el duplica.
 5. Valida la configuració amb `php -l`; si falla, restaura la còpia.
 6. Desa còpies de seguretat a `si_outlook_fluent-backups/<data>/`.
-7. Amb `--send-later`: copia `plugins/si_send_later`, crea la taula, la tasca `/etc/cron.d/si_send_later` i l'activa en un bloc propi de la configuració.
+7. Amb `--send-later`: copia `plugins/si_send_later`, crea la taula, la tasca `/etc/cron.d/si_send_later` i l'activa en un bloc propi de la configuració. Si `localhost:25` respon, hi configura l'enviament per SMTP i la tasca s'executa sense poder llançar programes del sistema (vegeu el [README del plugin](plugins/si_send_later/README.md#com-senvia)).
 
 ## Actualitzar
 

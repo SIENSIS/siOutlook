@@ -12,6 +12,24 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.6.4 — 2026-12-25
+
+### Afegit
+- **si_send_later: la tasca de cron pot enviar sense executar cap programa del sistema.** Amb el transport
+  `smtp`, la tasca s'executa amb `php -d disable_functions=exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec`.
+- **install.sh, instal·lació nova:** si `localhost:25` respon (salutació `220`), escriu
+  `si_send_later_transport = 'smtp'` a `config.inc.php` i crea la tasca amb el bloqueig. Si no respon, deixa
+  `sendmail`, crea la tasca sense el bloqueig i ho avisa.
+- **install.sh, actualització:** conserva el `config.inc.php` de l'usuari; afegeix el bloqueig a la tasca si
+  el transport configurat és `smtp` i no el treu mai si ja hi és.
+- README: els dos transports, l'opció segura, l'antispam del port 25 i DKIM a `smtpd_milters`.
+
+### Corregit
+- Amb `proc_open` desactivat, el transport `sendmail` acabava en un error fatal; ara cada enviament falla amb
+  un error clar que recomana el transport `smtp` i la cua continua.
+
+El valor per defecte de `config.inc.php.dist` continua sent `sendmail` (per no trencar instal·lacions existents).
+
 ## 1.6.3 — 2026-12-24
 
 ### Corregit
