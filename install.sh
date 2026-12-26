@@ -89,9 +89,12 @@ SL_PLUGIN="si_send_later"
 SL_BEGIN="// >>> si_send_later (install.sh) — no editar aquest bloc a mà"
 SL_END="// <<< si_send_later (install.sh)"
 SL_CRON="/etc/cron.d/si_send_later"
-# Amb el transport 'smtp', la tasca de cron s'executa sense poder llançar programes del sistema
-SL_DISABLE="exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec"
-SL_LOCKDOWN=0          # 1 = la tasca de cron porta -d disable_functions=$SL_DISABLE
+# La tasca de cron porta sempre -d ffi.enable=0 (FFI crida biblioteques del sistema sense passar per
+# disable_functions). Amb el transport 'smtp' tampoc no pot executar programes ni enviar amb mail():
+# disable_functions=$SL_DISABLE i sendmail_path=/bin/false. putenv només el fa servir Roundcube per a
+# l'autenticació GSSAPI, que la tasca no fa servir (l'SMTP és sense autenticar).
+SL_DISABLE="exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec,mail,mb_send_mail,putenv"
+SL_LOCKDOWN=0          # 1 = la tasca de cron porta disable_functions i sendmail_path=/bin/false
 
 # --- utilitats ------------------------------------------------------------------
 if [ -t 1 ]; then
@@ -445,12 +448,26 @@ web_user() {
     fi
 }
 
+# Funcions bloquejades: les nostres i, per no treure mai cap protecció, les que ja hi hagués a la
+# tasca nostra existent (p. ex. afegides a mà)
+sl_disable_list() {
+    local list="$SL_DISABLE" old f
+    if [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON"; then
+        old="$(sed -n "s/.*disable_functions=\([A-Za-z0-9_,]*\).*/\1/p" "$SL_CRON" | head -n1)"
+        for f in ${old//,/ }; do
+            case ",$list," in *",$f,"*) ;; *) list="$list,$f" ;; esac
+        done
+    fi
+    printf '%s' "$list"
+}
+
 sl_cron_cmd() {
     # Rutes entre cometes simples (poden tenir espais)
     if [ "$SL_LOCKDOWN" -eq 1 ]; then
-        printf "'%s' -d 'disable_functions=%s' '%s' > /dev/null 2>&1" "$PHP_BIN" "$SL_DISABLE" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+        printf "'%s' -d 'ffi.enable=0' -d 'disable_functions=%s' -d 'sendmail_path=/bin/false' '%s' > /dev/null 2>&1" \
+            "$PHP_BIN" "$(sl_disable_list)" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
     else
-        printf "'%s' '%s' > /dev/null 2>&1" "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
+        printf "'%s' -d 'ffi.enable=0' '%s' > /dev/null 2>&1" "$PHP_BIN" "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"
     fi
 }
 
@@ -516,16 +533,35 @@ install_cron() {
         if [ "$DRY_RUN" -eq 1 ]; then
             printf '    [dry-run] %s:\n      %s' "$SL_CRON" "$(sl_cron_line)"; echo
         else
-            { printf '# si_send_later: envia els correus programats (instal·lat per install.sh)\n'; sl_cron_line; } > "$SL_CRON"
+            # La línia es calcula abans d'obrir el fitxer: la redirecció el buidaria i es perdrien les
+            # funcions bloquejades que ja tenia
+            local new_line
+            new_line="$(sl_cron_line)"
+            { printf '# si_send_later: envia els correus programats (instal·lat per install.sh)\n'; printf '%s\n' "$new_line"; } > "$SL_CRON"
             chmod 644 "$SL_CRON"
         fi
         if [ "$SL_LOCKDOWN" -eq 1 ]; then
-            ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER, sense poder executar programes del sistema)"
+            ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER, sense FFI ni poder executar programes del sistema)"
         else
-            ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER)"
+            ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER, sense FFI)"
         fi
     elif [ -f "$SL_CRON" ] && grep -qxF "$(sl_cron_line)" "$SL_CRON"; then
         ok "Tasca de cron: $SL_CRON ja hi és i és correcta (cada minut, usuari $WEB_USER)"
+    elif [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON"; then
+        # Tasca nostra d'una versió anterior: s'ha de SUBSTITUIR (dues tasques enviarien en paral·lel)
+        warn "La tasca de cron actual ($SL_CRON) és d'una versió anterior i cal root per canviar-la."
+        warn "Torna a executar l'script amb sudo, o SUBSTITUEIX la línia que hi ha a $SL_CRON per aquesta"
+        warn "(no n'afegeixis una altra al costat ni en un altre crontab: s'executarien totes dues):"
+        printf '      * * * * * %s %s\n' "$WEB_USER" "$(sl_cron_cmd)"
+    elif [ "$IS_ROOT" -eq 0 ] && crontab -l 2> /dev/null | grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"; then
+        # La tasca és al crontab d'aquest usuari (afegida a mà)
+        if crontab -l 2> /dev/null | grep -qxF "* * * * * $(sl_cron_cmd)"; then
+            ok "Tasca de cron: al crontab de $(id -un), correcta"
+        else
+            warn "La tasca de cron del crontab de $(id -un) és d'una versió anterior. Amb crontab -e, SUBSTITUEIX la línia"
+            warn "de send_due.php per aquesta (no n'afegeixis una altra: s'executarien totes dues):"
+            printf '      * * * * * %s\n' "$(sl_cron_cmd)"
+        fi
     else
         warn "No es pot escriure $SL_CRON (cal root). Afegeix aquesta línia al cron de l'usuari $WEB_USER (crontab -u $WEB_USER -e),"
         warn "o torna a executar l'script amb sudo perquè la creï:"
@@ -765,7 +801,21 @@ else
     MODE="install"
 fi
 
-if [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ] && [ "$SL_NEW" -eq 0 ]; then
+# Tasca de cron nostra d'una versió anterior (sense ffi.enable=0, o amb el bloqueig antic sense
+# sendmail_path): encara que els fitxers ja siguin de la darrera versió (p. ex. actualitzats com a usuari
+# web), cal tornar-hi per posar-la al dia
+SL_CRON_OUTDATED=0
+if [ "$SEND_LATER" -eq 1 ] && [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON"; then
+    if ! grep -qF 'ffi.enable=0' "$SL_CRON" \
+        || { grep -qF 'disable_functions' "$SL_CRON" && ! grep -qF 'sendmail_path=/bin/false' "$SL_CRON"; }; then
+        SL_CRON_OUTDATED=1
+    fi
+fi
+
+if [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ] && [ "$SL_NEW" -eq 0 ] \
+    && [ "$SL_CRON_OUTDATED" -eq 1 ]; then
+    info "Ja tens la versió $INSTALLED_VERSION, però la tasca de cron és d'una versió anterior: es posa al dia."
+elif [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ] && [ "$SL_NEW" -eq 0 ]; then
     ok "Ja tens la darrera versió ($INSTALLED_VERSION). Res a fer."
     printf '    (Per reinstal·lar-la igualment: --force. Per canviar la configuració: --reconfigure)\n'
     exit 0
