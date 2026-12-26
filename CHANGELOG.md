@@ -12,6 +12,28 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.6.7 — 2026-12-26
+
+### Seguretat
+- **Tasca de cron de si_send_later reforçada.**
+  - Sempre `-d ffi.enable=0`: a la línia d'ordres PHP té `ffi.enable=preload` i FFI crida biblioteques del
+    sistema sense passar per `disable_functions` (comprovat: `FFI::cdef()` funcionava).
+  - Amb el transport `smtp`, `disable_functions` inclou també `mail`, `mb_send_mail` i `putenv`, i
+    `-d sendmail_path=/bin/false` (`mail()` també executa un programa). Roundcube només fa servir `putenv`
+    per a l'autenticació GSSAPI, que la tasca no fa servir. Amb `sendmail`, `disable_functions` no canvia.
+  - **install.sh, actualització:** una tasca d'una versió anterior es passa a la nova sense treure mai cap
+    protecció (es manté el bloqueig i les funcions afegides a mà a `disable_functions`). Encara que els
+    fitxers ja siguin de la darrera versió, si la tasca és antiga l'script la posa al dia. Sense root, mostra
+    la línia nova i avisa clarament que **substitueix** l'actual (a `/etc/cron.d` o al crontab de l'usuari).
+
+### Canviat
+- **send_due (transport `smtp`):** la conversa SMTP es fa amb Net_SMTP per saber la resposta per a cada
+  destinatari. Un rebuig definitiu (5xx) no es reintenta: si no queda cap destinatari pendent, el correu es
+  dona per fallat a la primera i l'usuari en rep l'avís com fins ara. Els errors temporals (4xx) i de connexió
+  es reintenten com fins ara. Amb diversos destinataris, els que ja l'han acceptat no el tornen a rebre (ni
+  en els reintents ni si l'usuari el torna a programar).
+- Els rebutjos esperats de l'SMTP ja no s'anoten com a errors a `logs/errors.log` (queden a `logs/si_send_later`).
+
 ## 1.6.6 — 2026-12-25
 
 ### Seguretat

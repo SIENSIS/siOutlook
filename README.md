@@ -68,8 +68,9 @@ curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh |
 7. Amb l'enviament programat: copia `plugins/si_send_later`, crea `config.inc.php` i la taula
    `si_send_later`, l'activa en un bloc propi de `config/config.inc.php` i crea la tasca
    `/etc/cron.d/si_send_later` (cada minut, amb l'usuari del servidor web, mai com a root). Si `localhost:25`
-   respon, configura l'enviament per SMTP i la tasca s'executa sense poder llançar programes del sistema;
-   si no, fa servir `sendmail` i ho avisa (vegeu el [README del plugin](plugins/si_send_later/README.md#com-senvia)).
+   respon, configura l'enviament per SMTP i la tasca s'executa sense FFI ni poder llançar programes del sistema
+   ni enviar amb `mail()`; si no, fa servir `sendmail` (la tasca només porta `-d ffi.enable=0`) i ho avisa
+   (vegeu el [README del plugin](plugins/si_send_later/README.md#com-senvia)).
 
 ### Qui fa cada cosa (seguretat)
 
@@ -106,7 +107,9 @@ Si n'hi ha una de nova, substitueix el tema i els plugins i **conserva la config
 - `config/config.inc.php` no es toca (es manté l'opció triada en instal·lar, p. ex. `--force-skin`).
 - Es conserven `plugins/si_outlook_fluent_prefs/config.inc.php` i `plugins/si_send_later/config.inc.php`.
 - Si l'enviament programat ja hi és, s'actualitza. La tasca de cron es torna a escriure segons el transport
-  configurat: amb `smtp` porta el bloqueig de programes del sistema, i si ja el portava no es treu mai.
+  configurat: sempre amb `-d ffi.enable=0` i, amb `smtp`, amb el bloqueig de programes del sistema i de
+  `mail()`. Una tasca d'una versió anterior es passa a la nova sense treure mai cap protecció; si l'script no
+  s'executa com a root, mostra la línia nova, que **substitueix** l'actual.
 - La versió anterior queda a `si_outlook_fluent-backups/<data>/`. Si aquesta carpeta era de root (d'una
   versió anterior de l'script), es reanomena a `si_outlook_fluent-backups-root-<data>` i se'n crea una de nova.
 

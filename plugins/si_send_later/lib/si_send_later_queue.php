@@ -4,7 +4,8 @@
  * si_send_later — cua de correus programats (compartit entre el plugin i el cron)
  *
  * Taula: si_send_later (es crea sola la primera vegada, com mailtrack)
- *   id, user_id, imap_user, message_id, subject, env_from, recipients (JSON),
+ *   id, user_id, imap_user, message_id, subject, env_from, recipients (JSON: llista, o
+ *   {"to": pendents, "rejected": rebutjats amb 5xx}),
  *   raw (missatge a enviar, sense Bcc), sent_folder, scheduled_at, status,
  *   attempts, error, created_at, sent_at
  *
@@ -282,19 +283,23 @@ class si_send_later_queue
                 continue;
             }
 
-            $rcpts = json_decode((string) $row['recipients'], true) ?: [];
+            [$rcpts, $rejected] = self::decode_recipients($row['recipients']);
             $raw = self::set_date_header((string) $row['raw'], time());
-            $error = null;
 
             if (empty($rcpts)) {
-                $error = 'Sense destinataris';
+                $res = self::result([], [], [], 'Sense destinataris');
             } elseif ($raw === '') {
-                $error = 'Missatge buit';
+                $res = self::result([], [], [], 'Missatge buit');
             } else {
-                $error = $this->transmit($row['env_from'], $rcpts, $raw);
+                $res = $this->transmit($row['env_from'], $rcpts, $raw);
             }
 
-            if ($error === null) {
+            // Rebutjos definitius (5xx) d'aquest intent: no es tornen a provar
+            $rejected = array_values(array_unique(array_merge($rejected, array_keys($res['perm']))));
+            $pending = array_keys($res['temp']);
+            $error = $res['error'];
+
+            if ($error === null && empty($pending) && empty($rejected)) {
                 $ts = time();
                 $this->db->query(
                     "UPDATE {$t} SET status = 'sent', sent_at = ?, raw = NULL, error = NULL WHERE id = ?",
@@ -304,19 +309,32 @@ class si_send_later_queue
                 $sent++;
                 $log(sprintf('#%d enviat (%s) a %s', $id, $row['message_id'], implode(', ', $rcpts)));
             } else {
+                if (!empty($res['delivered'])) {
+                    // Els que ja l'han acceptat no el tornaran a rebre
+                    $log(sprintf('#%d lliurat a %s', $id, implode(', ', $res['delivered'])));
+                }
+                $error = $error ?? (!empty($rejected)
+                    ? 'Rebutjat definitivament (5xx) per ' . implode(', ', $rejected)
+                    : 'Error desconegut');
                 $attempts = (int) $row['attempts'] + 1;
-                if ($attempts <= $retries) {
+
+                if (!empty($pending) && $attempts <= $retries) {
+                    // Errors temporals (4xx, connexió): es reintenta només als que falten
                     $this->db->query(
-                        "UPDATE {$t} SET status = 'queued', attempts = ?, error = ?, scheduled_at = ? WHERE id = ?",
-                        $attempts, mb_substr($error, 0, 1000), time() + $retry_wait, $id
+                        "UPDATE {$t} SET status = 'queued', attempts = ?, error = ?, scheduled_at = ?, recipients = ? WHERE id = ?",
+                        $attempts, mb_substr($error, 0, 1000), time() + $retry_wait,
+                        self::encode_recipients($pending, $rejected), $id
                     );
-                    $log(sprintf('#%d error (intent %d, es reintentarà): %s', $id, $attempts, $error));
+                    $log(sprintf('#%d error (intent %d, es reintentarà a %s): %s', $id, $attempts, implode(', ', $pending), $error));
                 } else {
+                    // Rebuig definitiu (5xx) o reintents esgotats: error a la primera, avís a l'usuari.
+                    // Si el torna a programar, només s'envia als que no l'han rebut.
                     $this->db->query(
-                        "UPDATE {$t} SET status = 'error', attempts = ?, error = ?, notified = 0 WHERE id = ?",
-                        $attempts, mb_substr($error, 0, 1000), $id
+                        "UPDATE {$t} SET status = 'error', attempts = ?, error = ?, notified = 0, recipients = ? WHERE id = ?",
+                        $attempts, mb_substr($error, 0, 1000),
+                        self::encode_recipients(array_values(array_unique(array_merge($pending, $rejected))), []), $id
                     );
-                    $log(sprintf('#%d error definitiu: %s', $id, $error));
+                    $log(sprintf('#%d error definitiu%s: %s', $id, empty($pending) && !empty($rejected) ? ' (rebuig 5xx, sense reintents)' : '', $error));
                 }
                 $failed++;
             }
@@ -332,7 +350,8 @@ class si_send_later_queue
     }
 
     /**
-     * Lliura el missatge. Retorna null si ha anat bé o el text de l'error.
+     * Lliura el missatge. Retorna self::result(): destinataris lliurats, rebutjats per sempre (5xx),
+     * temporals (4xx o connexió) i el text de l'error (null si cap).
      */
     private function transmit($from, $rcpts, $raw)
     {
@@ -342,7 +361,39 @@ class si_send_later_queue
             return $this->transmit_smtp($from, $rcpts, $raw);
         }
 
-        return $this->transmit_sendmail($from, $rcpts, $raw);
+        // sendmail no diu res per destinatari: tot bé o tot temporal (com fins ara)
+        $error = $this->transmit_sendmail($from, $rcpts, $raw);
+
+        return $error === null
+            ? self::result($rcpts, [], [], null)
+            : self::result([], [], array_fill_keys($rcpts, $error), $error);
+    }
+
+    public static function result($delivered, $perm, $temp, $error)
+    {
+        return ['delivered' => array_values($delivered), 'perm' => $perm, 'temp' => $temp, 'error' => $error];
+    }
+
+    /**
+     * Destinataris pendents i rebutjats per sempre. Format antic: una llista JSON; nou:
+     * {"to": [...], "rejected": [...]}
+     */
+    public static function decode_recipients($json)
+    {
+        $data = json_decode((string) $json, true);
+
+        if (is_array($data) && isset($data['to'])) {
+            return [array_values((array) $data['to']), array_values((array) ($data['rejected'] ?? []))];
+        }
+
+        return [is_array($data) ? array_values($data) : [], []];
+    }
+
+    public static function encode_recipients($to, $rejected)
+    {
+        return empty($rejected)
+            ? json_encode(array_values($to))
+            : json_encode(['to' => array_values($to), 'rejected' => array_values($rejected)]);
     }
 
     /**
@@ -390,28 +441,108 @@ class si_send_later_queue
     }
 
     /**
-     * Enviament per SMTP sense autenticar (p. ex. localhost:25)
+     * Enviament per SMTP sense autenticar (p. ex. localhost:25). La conversa es fa aquí (Net_SMTP,
+     * la mateixa biblioteca que Roundcube) per saber què respon el servidor a cada destinatari:
+     * 2xx lliurat, 5xx rebuig definitiu (no es reintenta), 4xx o error de connexió, temporal.
      */
     private function transmit_smtp($from, $rcpts, $raw)
     {
+        // Els rebutjos són respostes esperades (ja queden al registre si_send_later): sense això, el
+        // gestor d'errors PEAR de Roundcube n'anotaria cadascun a errors.log
+        PEAR::pushErrorHandling(PEAR_ERROR_RETURN);
+        try {
+            return $this->smtp_conversation($from, $rcpts, $raw);
+        } finally {
+            PEAR::popErrorHandling();
+        }
+    }
+
+    private function smtp_conversation($from, $rcpts, $raw)
+    {
         $host = (string) $this->config->get('si_send_later_smtp_host', 'localhost:25');
+        $all_temp = static function ($msg) use ($rcpts) {
+            return self::result([], [], array_fill_keys($rcpts, $msg), $msg);
+        };
 
-        // Sense credencials: el cron no té la contrasenya de l'usuari
-        $this->config->set('smtp_user', '');
-        $this->config->set('smtp_pass', '');
-        $this->config->set('smtp_auth_type', null);
+        [$smtp_host, $scheme, $smtp_port] = rcube_utils::parse_host_uri($host, 25, 465);
+        if ($scheme === 'ssl') {
+            $smtp_host = "ssl://{$smtp_host}";
+        }
+        $options = $this->config->get('smtp_conn_options');
+        rcube_utils::parse_socket_options($options, $smtp_host);
 
-        $smtp = new rcube_smtp();
-        if (!$smtp->connect($host)) {
-            return 'SMTP: ' . json_encode($smtp->get_error());
+        $helo = (string) ($this->config->get('smtp_helo_host') ?: (gethostname() ?: 'localhost'));
+        if (!preg_match('/^[a-zA-Z0-9.:-]+$/', $helo)) {
+            $helo = 'localhost';
         }
 
-        [$headers, $body] = self::split_message($raw);
-        $ok = $smtp->send_mail($from, $rcpts, $headers, $body);
-        $error = $ok ? null : 'SMTP: ' . json_encode($smtp->get_error() ?: $smtp->get_response());
+        $smtp = new Net_SMTP(rcube_utils::idn_to_ascii($smtp_host), $smtp_port, $helo, false, 0, $options);
+        $res = $smtp->connect((int) $this->config->get('smtp_timeout', 0) ?: null);
+        if ($res instanceof PEAR_Error) {
+            return $all_temp('SMTP: no es pot connectar a ' . $host . ': ' . $res->getMessage());
+        }
+
+        if ($scheme === 'tls') {
+            $res = $smtp->starttls();
+            if ($res !== true) {
+                $smtp->disconnect();
+                return $all_temp('SMTP: STARTTLS ha fallat a ' . $host);
+            }
+        }
+
+        $code = static function () use ($smtp) {
+            $r = $smtp->getResponse();
+            return [(int) ($r[0] ?? 0), trim((string) ($r[1] ?? ''))];
+        };
+
+        // Remitent
+        if ($smtp->mailFrom($from) instanceof PEAR_Error) {
+            [$c, $msg] = $code();
+            $smtp->disconnect();
+            $text = sprintf('SMTP MAIL FROM <%s>: %d %s', $from, $c, $msg);
+            return $c >= 500 && $c < 600
+                ? self::result([], array_fill_keys($rcpts, $text), [], $text)
+                : $all_temp($text);
+        }
+
+        // Destinataris, un per un
+        $accepted = $perm = $temp = [];
+        foreach ($rcpts as $rcpt) {
+            if ($smtp->rcptTo($rcpt) instanceof PEAR_Error) {
+                [$c, $msg] = $code();
+                $text = sprintf('SMTP RCPT TO <%s>: %d %s', $rcpt, $c, $msg);
+                if ($c >= 500 && $c < 600) {
+                    $perm[$rcpt] = $text;
+                } else {
+                    $temp[$rcpt] = $text;
+                }
+            } else {
+                $accepted[] = $rcpt;
+            }
+        }
+
+        $errors = array_merge(array_values($perm), array_values($temp));
+
+        if (!empty($accepted)) {
+            [$headers, $body] = self::split_message($raw);
+            if ($smtp->data($body, $headers) instanceof PEAR_Error) {
+                [$c, $msg] = $code();
+                $text = sprintf('SMTP DATA: %d %s', $c, $msg);
+                $errors[] = $text;
+                foreach ($accepted as $rcpt) {
+                    if ($c >= 500 && $c < 600) {
+                        $perm[$rcpt] = $text;
+                    } else {
+                        $temp[$rcpt] = $text;
+                    }
+                }
+                $accepted = [];
+            }
+        }
+
         $smtp->disconnect();
 
-        return $error;
+        return self::result($accepted, $perm, $temp, $errors ? implode('; ', $errors) : null);
     }
 
     /**
