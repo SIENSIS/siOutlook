@@ -1,0 +1,35 @@
+# Finals de línia de Linux (LF) als fitxers de text, sigui quin sigui el sistema i el valor de
+# core.autocrlf. Sense això, un clon o un "git archive" fet en un Windows amb core.autocrlf=true
+# genera install.sh amb CRLF i bash s'atura amb "set: pipefail: invalid option name".
+* text=auto eol=lf
+
+# Text: sempre LF
+*.sh       text eol=lf
+*.php      text eol=lf
+*.inc      text eol=lf
+*.dist     text eol=lf
+*.py       text eol=lf
+*.js       text eol=lf
+*.css      text eol=lf
+*.html     text eol=lf
+*.json     text eol=lf
+*.md       text eol=lf
+*.txt      text eol=lf
+*.svg      text eol=lf
+VERSION    text eol=lf
+.gitattributes text eol=lf
+.gitignore     text eol=lf
+
+# Binaris: sense cap conversió
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.gif      binary
+*.ico      binary
+*.webp     binary
+*.woff     binary
+*.woff2    binary
+*.ttf      binary
+*.eot      binary
+*.zip      binary
+*.gz       binary

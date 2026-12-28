@@ -239,6 +239,10 @@ html.layout-large body.action-compose #layout > #layout-sidebar.sidebar-right {
 	border-radius: var(--of-radius-pill);
 	background: var(--of-surface-3);
 	vertical-align: -3px;
+	/* authres_status 0.8.0 hi afegeix top:-1px a tots els temes (abans només amb .widescreen): el tema ja
+	   l'alinea amb vertical-align, i així la icona queda igual que amb les versions anteriors */
+	position: relative;
+	top: 0;
 }
 
 /* Capçaleres esteses (Detalls) */

@@ -5,12 +5,42 @@ Tots els canvis rellevants del tema **si_outlook_fluent**, del plugin **outlook_
 [Semantic Versioning](https://semver.org/lang/ca/). La versió publicada és la del fitxer [`VERSION`](VERSION).
 
 **Per publicar una versió nova:** executar `tools/bump-version.sh X.Y.Z` (actualitza `VERSION` i els `?v=`
-dels CSS), afegir-ne l'apartat aquí i publicar a `main`.
+dels CSS), afegir-ne l'apartat aquí, fer el commit, executar `tools/bump-version.sh --tag` (crea l'etiqueta
+`vX.Y.Z` sobre aquest commit) i publicar `main` i l'etiqueta (`git push origin main vX.Y.Z`).
 L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir si cal actualitzar.
 
 ## Sense publicar
 
 _(cap canvi)_
+
+## 1.6.8 — 2026-12-28
+
+Millores de manteniment. No canvien l'aspecte ni la configuració de ningú.
+
+### Corregit
+- **Finals de línia:** nou `.gitattributes` que força LF als fitxers de text (`*.sh`, `*.php`, `*.inc`,
+  `*.dist`, `*.py`, `*.js`, `*.css`, `*.html`, `VERSION`...) i marca les imatges com a binàries. En un Windows
+  amb `core.autocrlf` activat, un clon o `git archive` generaven `install.sh` amb CRLF i fallava amb
+  `set: pipefail: invalid option name` (reproduït). El paquet que serveix GitHub no canvia (a part d'incloure
+  el `.gitattributes`).
+- **install.sh, avís fals de la tasca de cron:** executat sense root, si la tasca tenia `/bin/php` i
+  `command -v php` donava `/usr/bin/php` (o al revés), avisava que la tasca era «d'una versió anterior i cal
+  root per canviar-la» tot i ser correcta (a Debian i Ubuntu `/bin` és un enllaç a `/usr/bin`). Ara els camins
+  de PHP es comparen amb `readlink -f`: un altre PHP de debò diferent continua comptant com a diferent, i
+  l'avís continua sortint si falta `ffi.enable=0`, `disable_functions` o `sendmail_path=/bin/false`.
+- **authres_status 0.8.0** aplica `top: -1px` a la icona SPF/DKIM/DMARC en tots els temes (abans només amb
+  `.widescreen`) i la icona quedava 1 px més amunt. El tema ho neutralitza i queda exactament igual que abans.
+
+### Afegit
+- **Etiquetes de versió:** `tools/bump-version.sh --tag` crea l'etiqueta anotada `vX.Y.Z` sobre el commit de
+  la versió (comprova que no hi hagi canvis pendents, que `VERSION` sigui el número i que el CHANGELOG tingui
+  l'apartat) i diu com publicar-la. Aquesta versió és la primera etiquetada al repositori: `v1.6.8`.
+
+### Comprovat
+- El tema amb **identity_switch 3.1.5**, **authres_status 0.8.0**, **show_folder_size 0.7.24** i
+  **twofactor_gauthenticator** (master, b6afa8f): selector d'identitat i comptadors, icones SPF/DKIM/DMARC,
+  diàleg de mida de carpetes i pantalla del codi del segon factor, en clar i en fosc, idèntics píxel a píxel
+  a les versions anteriors (amb la correcció d'authres_status).
 
 ## 1.6.7 — 2026-12-26
 

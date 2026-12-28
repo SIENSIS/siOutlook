@@ -500,6 +500,35 @@ sl_configured_transport() {
     ' 2> /dev/null || printf '?'
 }
 
+# La línia de cron existent ($1) equival a la que es generaria ara ($2)? Han de ser iguals, amb una
+# excepció: el camí de PHP pot ser diferent si és el mateix binari (p. ex. /bin/php i /usr/bin/php quan
+# /bin és un enllaç a /usr/bin, com a Debian i Ubuntu). Es compara amb readlink -f, de manera que un altre
+# PHP de debò diferent no hi passa, i la resta de la línia (opcions incloses) ha de ser idèntica.
+sl_cron_same() {
+    local have="$1" want="$2" hp wp hr wr
+    [ "$have" = "$want" ] && return 0
+    # PHP = la primera ruta entre cometes simples de cada línia
+    hp="$(printf '%s\n' "$have" | sed -n "s/^[^']*'\([^']*\)'.*/\1/p")"
+    wp="$(printf '%s\n' "$want" | sed -n "s/^[^']*'\([^']*\)'.*/\1/p")"
+    [ -n "$hp" ] && [ -n "$wp" ] && [ "$hp" != "$wp" ] || return 1
+    hr="$(readlink -f -- "$hp" 2> /dev/null || true)"
+    wr="$(readlink -f -- "$wp" 2> /dev/null || true)"
+    [ -n "$hr" ] && [ "$hr" = "$wr" ] || return 1
+    [ "${have/"'$hp'"/"'$wp'"}" = "$want" ]
+}
+
+# Alguna línia (no comentada) de l'entrada estàndard equival a $1?
+sl_cron_has() {
+    local want="$1" line
+    while IFS= read -r line; do
+        case "$line" in ''|'#'*) continue ;; esac
+        if sl_cron_same "$line" "$want"; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 sl_cron_line() {
     printf '* * * * * %s %s\n' "$WEB_USER" "$(sl_cron_cmd)"
 }
@@ -545,7 +574,7 @@ install_cron() {
         else
             ok "Tasca de cron: $SL_CRON (cada minut, usuari $WEB_USER, sense FFI)"
         fi
-    elif [ -f "$SL_CRON" ] && grep -qxF "$(sl_cron_line)" "$SL_CRON"; then
+    elif [ -f "$SL_CRON" ] && sl_cron_has "$(sl_cron_line)" < "$SL_CRON"; then
         ok "Tasca de cron: $SL_CRON ja hi és i és correcta (cada minut, usuari $WEB_USER)"
     elif [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/" "$SL_CRON"; then
         # Tasca nostra d'una versió anterior: s'ha de SUBSTITUIR (dues tasques enviarien en paral·lel)
@@ -555,7 +584,7 @@ install_cron() {
         printf '      * * * * * %s %s\n' "$WEB_USER" "$(sl_cron_cmd)"
     elif [ "$IS_ROOT" -eq 0 ] && crontab -l 2> /dev/null | grep -qF "$RC_ROOT/plugins/$SL_PLUGIN/bin/send_due.php"; then
         # La tasca és al crontab d'aquest usuari (afegida a mà)
-        if crontab -l 2> /dev/null | grep -qxF "* * * * * $(sl_cron_cmd)"; then
+        if crontab -l 2> /dev/null | sl_cron_has "* * * * * $(sl_cron_cmd)"; then
             ok "Tasca de cron: al crontab de $(id -un), correcta"
         else
             warn "La tasca de cron del crontab de $(id -un) és d'una versió anterior. Amb crontab -e, SUBSTITUEIX la línia"

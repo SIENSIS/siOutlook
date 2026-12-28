@@ -5,7 +5,7 @@ Tema **`si_outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a
 - Capçalera amb cerca, selector d'identitat i panell ràpid d'aparença.
 - Barra d'accions amb el botó **Correu nou**, llista amb avatars i fragment del cos.
 - Tema clar / fosc / automàtic, 5 colors d'accent (**taronja siensis** per defecte), 3 disposicions i 2 densitats.
-- Integrat amb archive, markasjunk, zipdownload, identity_switch, managesieve, contextmenu, show_additional_headers, authres_status, show_folder_size, attachment_reminder, newmail_notifier, twofactor_gauthenticator, emoticons i mailtrack.
+- Integrat amb archive, markasjunk, zipdownload, identity_switch, managesieve, contextmenu, show_additional_headers, authres_status, show_folder_size, attachment_reminder, newmail_notifier, twofactor_gauthenticator, emoticons i mailtrack (provat amb identity_switch 3.1.5, authres_status 0.8.0, show_folder_size 0.7.24 i twofactor_gauthenticator 2.0.0).
 
 Opcionalment, el plugin **`si_send_later`** afegeix l'**enviament programat** (botó *Envia més tard*, carpeta *Programats*): vegeu el seu [README](plugins/si_send_later/README.md).
 
@@ -232,5 +232,6 @@ Manualment: `$config['skin'] = 'elastic';` i treu `'si_outlook_fluent_prefs'` (i
 | `skins/si_outlook_fluent/` | El tema (CSS pur + JS auxiliar; vegeu el seu `README.md`). |
 | `plugins/si_outlook_fluent_prefs/` | Plugin de preferències, previsualització del cos i compatibilitat amb identity_switch. |
 | `plugins/si_send_later/` | Plugin opcional d'enviament programat (vegeu el seu `README.md`). |
-| `tools/bump-version.sh` | Publicar una versió: actualitza `VERSION` i el `?v=` dels CSS (perquè els navegadors no facin servir fitxers antics). |
+| `tools/bump-version.sh` | Publicar una versió: `X.Y.Z` actualitza `VERSION` i el `?v=` dels CSS (perquè els navegadors no facin servir fitxers antics); després del commit, `--tag` crea l'etiqueta `vX.Y.Z`. |
+| `.gitattributes` | Força finals de línia LF (perquè `install.sh` funcioni encara que es cloni des de Windows). |
 | `tools/gen_accent_map.py` | Eina de manteniment (regenera el mapa de colors si canvia l'Elastic). No cal al servidor. |
