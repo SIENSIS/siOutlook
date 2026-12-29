@@ -1,0 +1,317 @@
+/*
+ * si_calendar — estils (Elastic i si_outlook_fluent). Amb el tema si_outlook_fluent fa servir els seus
+ * colors (variables --of-*); amb l'Elastic sol, els valors de reserva.
+ */
+
+/* Botó de la secció a la barra lateral */
+#taskmenu a.si-calendar:before,
+#taskmenu a.button-calendar:before {
+	content: "\f073";
+}
+
+/* --------------------------------------------------------------------------
+ * Llista de calendaris
+ * ------------------------------------------------------------------------ */
+.si-calendar-new-wrap {
+	padding: 12px 12px 4px;
+}
+
+.si-calendar-new-wrap .si-calendar-new {
+	display: block;
+	width: 100%;
+	text-align: center;
+}
+
+.si-calendar-new-wrap .si-calendar-new:before {
+	content: "\f067";
+	font-family: 'Icons';
+	font-weight: 900;
+	margin-right: 8px;
+}
+
+.si-calendar-new.disabled {
+	opacity: .5;
+	pointer-events: none;
+}
+
+ul.si-calendar-list {
+	margin: 8px 0;
+	padding: 0;
+	list-style: none;
+}
+
+ul.si-calendar-list li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 14px;
+	border: 0;
+}
+
+ul.si-calendar-list li label {
+	flex: 1 1 auto;
+	width: auto;
+	max-width: none;
+	min-width: 0;
+	margin: 0;
+	cursor: pointer;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--of-text, inherit);
+}
+
+ul.si-calendar-list li .ro {
+	margin-left: 6px;
+	font-size: 11px;
+	color: var(--of-text-3, #737677);
+}
+
+/* Casella del color del calendari */
+ul.si-calendar-list li input[type="checkbox"] {
+	-webkit-appearance: none;
+	appearance: none;
+	flex: 0 0 auto;
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	border: 2px solid var(--si-cal-color, #0f6cbd);
+	border-radius: 4px;
+	background: transparent;
+	cursor: pointer;
+	position: relative;
+}
+
+ul.si-calendar-list li input[type="checkbox"]:checked {
+	background: var(--si-cal-color, #0f6cbd);
+}
+
+ul.si-calendar-list li input[type="checkbox"]:checked:after {
+	content: "";
+	position: absolute;
+	left: 4px;
+	top: 0;
+	width: 6px;
+	height: 11px;
+	border: solid #fff;
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+}
+
+ul.si-calendar-list li input[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--of-accent, #37beff);
+	outline-offset: 2px;
+}
+
+ul.si-calendar-list li a.remove {
+	flex: 0 0 auto;
+	display: inline-block;
+	width: auto !important;
+	margin-left: auto;
+	padding: 0 4px;
+	color: var(--of-text-3, #737677);
+	text-decoration: none;
+}
+
+ul.si-calendar-list li a.remove:hover {
+	color: var(--of-danger, #d13438);
+}
+
+ul.si-calendar-list li a.remove:before {
+	content: "\f00d";
+	font-family: 'Icons';
+	font-weight: 900;
+}
+
+.si-calendar-tools {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 8px 14px 16px;
+	font-size: 13px;
+}
+
+/* En pantalla gran la capçalera de la secció queda buida (FullCalendar ja té la seva barra); en
+   pantalla petita es manté pels botons de menú i de tornar a la llista */
+html.layout-large body.task-calendar #layout-content > .header,
+html.layout-normal body.task-calendar #layout-content > .header {
+	display: none;
+}
+
+/* --------------------------------------------------------------------------
+ * Calendari (FullCalendar)
+ * ------------------------------------------------------------------------ */
+.si-calendar-content {
+	position: relative;
+	height: 100%;
+	padding: 12px 16px 16px;
+	overflow: hidden;
+}
+
+#si-calendar-view {
+	height: 100%;
+	--fc-border-color: var(--of-divider, #e4e4e4);
+	--fc-page-bg-color: var(--of-surface, #fff);
+	--fc-neutral-bg-color: var(--of-surface-2, #f4f4f4);
+	--fc-list-event-hover-bg-color: var(--of-surface-hover, #f2f2f2);
+	--fc-today-bg-color: var(--of-accent-soft, rgba(55, 190, 255, .08));
+	--fc-now-indicator-color: var(--of-danger, #d13438);
+	--fc-highlight-color: var(--of-accent-soft, rgba(55, 190, 255, .15));
+	--fc-button-text-color: var(--of-text, #2c363a);
+	--fc-button-bg-color: var(--of-surface, #fff);
+	--fc-button-border-color: var(--of-border-strong, #d4d4d4);
+	--fc-button-hover-bg-color: var(--of-surface-hover, #f2f2f2);
+	--fc-button-hover-border-color: var(--of-border-strong, #c4c4c4);
+	--fc-button-active-bg-color: var(--of-accent, #37beff);
+	--fc-button-active-border-color: var(--of-accent, #37beff);
+	--fc-event-text-color: #fff;
+	color: var(--of-text, inherit);
+	font-size: 13px;
+}
+
+#si-calendar-view .fc-toolbar-title {
+	font-size: 18px;
+	font-weight: 600;
+}
+
+/* Majúscula només a la primera lletra ("desembre de 2026" -> "Desembre de 2026"); capitalize les
+   posaria a totes les paraules */
+#si-calendar-view .fc-toolbar-title::first-letter,
+#si-calendar-view .fc-col-header-cell-cushion::first-letter,
+#si-calendar-view .fc-list-day-text::first-letter,
+#si-calendar-view .fc-list-day-side-text::first-letter,
+.si-calendar-details .when::first-letter {
+	text-transform: uppercase;
+}
+
+#si-calendar-view .fc-button {
+	border-radius: var(--of-radius-s, 4px);
+	box-shadow: none;
+	font-size: 13px;
+	padding: 4px 10px;
+}
+
+#si-calendar-view .fc-button-primary:not(:disabled).fc-button-active,
+#si-calendar-view .fc-button-primary:not(:disabled):active {
+	color: var(--of-on-accent, #fff);
+}
+
+#si-calendar-view .fc-button:focus,
+#si-calendar-view .fc-button:focus-visible {
+	box-shadow: 0 0 0 2px var(--of-accent-soft, rgba(55, 190, 255, .3));
+}
+
+#si-calendar-view .fc-col-header-cell-cushion,
+#si-calendar-view .fc-daygrid-day-number,
+#si-calendar-view .fc-list-day-text,
+#si-calendar-view .fc-list-day-side-text {
+	color: var(--of-text, inherit);
+	text-decoration: none;
+	display: inline-block;
+}
+
+#si-calendar-view .fc-day-today .fc-daygrid-day-number {
+	color: var(--of-accent-text, #0f6cbd);
+	font-weight: 700;
+}
+
+#si-calendar-view .fc-event {
+	border-radius: var(--of-radius-s, 4px);
+	cursor: pointer;
+}
+
+#si-calendar-view .fc-timegrid-slot-label-cushion,
+#si-calendar-view .fc-timegrid-axis-cushion {
+	color: var(--of-text-3, #737677);
+}
+
+/* Pantalla petita: el títol a dalt en una sola línia i els botons a sota */
+html.layout-small .si-calendar-content,
+html.layout-phone .si-calendar-content {
+	padding: 8px;
+}
+
+html.layout-small #si-calendar-view .fc-header-toolbar,
+html.layout-phone #si-calendar-view .fc-header-toolbar {
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+html.layout-small #si-calendar-view .fc-toolbar-chunk:nth-child(2),
+html.layout-phone #si-calendar-view .fc-toolbar-chunk:nth-child(2) {
+	order: -1;
+	flex: 1 0 100%;
+	text-align: center;
+}
+
+html.layout-small #si-calendar-view .fc-toolbar-title,
+html.layout-phone #si-calendar-view .fc-toolbar-title {
+	font-size: 16px;
+}
+
+/* Elastic fosc sense el tema */
+html.dark-mode #si-calendar-view {
+	--fc-page-bg-color: var(--of-surface, #21292c);
+	--fc-neutral-bg-color: var(--of-surface-2, #2c363a);
+	--fc-border-color: var(--of-divider, #3b4549);
+	--fc-button-text-color: var(--of-text, #c5d1d3);
+	--fc-button-bg-color: var(--of-surface, #21292c);
+	--fc-button-border-color: var(--of-border-strong, #4a5559);
+	--fc-button-hover-bg-color: var(--of-surface-hover, #2c363a);
+	--fc-list-event-hover-bg-color: var(--of-surface-hover, #2c363a);
+}
+
+/* No configurat */
+.si-calendar-setup {
+	max-width: 520px;
+	margin: 64px auto;
+	text-align: center;
+	color: var(--of-text-2, inherit);
+}
+
+/* --------------------------------------------------------------------------
+ * Formulari i detalls
+ * ------------------------------------------------------------------------ */
+.si-calendar-form .si-dt {
+	display: flex;
+	gap: 8px;
+}
+
+.si-calendar-form .si-dt input[type="date"] {
+	flex: 1 1 60%;
+}
+
+.si-calendar-form .si-dt input[type="time"] {
+	flex: 1 1 40%;
+}
+
+.si-calendar-form .si-dt input[hidden] {
+	display: none;
+}
+
+.si-calendar-delete {
+	margin-top: 8px;
+	text-align: right;
+}
+
+.si-calendar-details p {
+	margin: 0 0 10px;
+	white-space: pre-wrap;
+}
+
+.si-calendar-details .when {
+	font-weight: 600;
+}
+
+.si-calendar-details .dot {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	vertical-align: middle;
+}
+
+.si-calendar-details .note {
+	color: var(--of-text-3, #737677);
+	font-style: italic;
+}

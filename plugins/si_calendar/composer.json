@@ -1,0 +1,13 @@
+{
+    "name": "siensis/si_calendar",
+    "description": "Calendari CalDAV per a Roundcube (siOutlook)",
+    "type": "roundcube-plugin",
+    "license": "GPL-3.0-or-later",
+    "require": {
+        "php": ">=8.1",
+        "sabre/vobject": "^4.5"
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}

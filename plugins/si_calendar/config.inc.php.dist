@@ -1,0 +1,25 @@
+<?php
+
+// Servidor CalDAV per defecte (els usuaris el veuen ja omplert). N'hi ha prou amb el nom:
+// la resta (p. ex. /caldav.php/usuari/) es descobreix amb /.well-known/caldav.
+// Exemple: 'https://calendari.example.com/'
+$config['si_calendar_default_url'] = '';
+
+// Servidors que els usuaris poden fer servir, a més del de si_calendar_default_url (nom o nom:port).
+// Només https. Així el servidor del correu no fa peticions a màquines que l'administrador no ha triat.
+// Exemple: ['calendari.example.com', 'nas.example.org:5001']
+$config['si_calendar_allowed_hosts'] = [];
+
+// Finestra de memòria cau per defecte (mesos enrere i endavant). Cada usuari la pot canviar.
+$config['si_calendar_window_past'] = 3;
+$config['si_calendar_window_future'] = 12;
+
+// Segons entre comprovacions d'un mateix calendari (si ha canviat al servidor)
+$config['si_calendar_check_interval'] = 60;
+
+// Temps màxim d'espera de cada petició al servidor CalDAV (segons)
+$config['si_calendar_timeout'] = 15;
+
+// Certificat (PEM) de l'autoritat que ha signat el certificat del servidor, si no és una de les
+// reconegudes (p. ex. un NAS amb certificat propi). El certificat es verifica sempre.
+$config['si_calendar_ca_file'] = '';

@@ -1,0 +1,38 @@
+<roundcube:include file="includes/layout.html" />
+<roundcube:include file="includes/menu.html" />
+
+<h1 class="voice"><roundcube:label name="si_calendar.calendar" /></h1>
+
+<div id="layout-sidebar" class="listbox" role="navigation" aria-labelledby="si-calendar-list-header">
+	<div class="header">
+		<a class="button icon task-menu-button" href="#menu"><span class="inner"><roundcube:label name="menu" /></span></a>
+		<span id="si-calendar-list-header" class="header-title"><roundcube:label name="si_calendar.calendars" /></span>
+	</div>
+	<div class="scroller">
+		<div class="si-calendar-new-wrap">
+			<a href="#" class="btn btn-primary si-calendar-new" role="button"><span class="inner"><roundcube:label name="si_calendar.newevent" /></span></a>
+		</div>
+		<ul id="si-calendar-list" class="listing si-calendar-list" role="listbox" aria-labelledby="si-calendar-list-header"></ul>
+		<div class="si-calendar-tools">
+			<a href="#" class="si-calendar-refresh" role="button"><roundcube:label name="si_calendar.refresh" /></a>
+			<a href="#" class="si-calendar-addurl" role="button"><roundcube:label name="si_calendar.addurl" /></a>
+		</div>
+	</div>
+</div>
+
+<div id="layout-content" class="selected" role="main">
+	<div class="header">
+		<a class="button icon task-menu-button" href="#menu"><span class="inner"><roundcube:label name="menu" /></span></a>
+		<a class="button icon back-sidebar-button" href="#sidebar"><span class="inner"><roundcube:label name="si_calendar.calendars" /></span></a>
+		<span class="header-title"><roundcube:label name="si_calendar.calendar" /></span>
+	</div>
+	<div class="content si-calendar-content">
+		<div id="si-calendar-setup" class="si-calendar-setup" hidden>
+			<p><roundcube:label name="si_calendar.notconfigured" /></p>
+			<a class="btn btn-primary" href="./?_task=settings&amp;_action=preferences&amp;_section=si_calendar"><roundcube:label name="si_calendar.configure" /></a>
+		</div>
+		<div id="si-calendar-view"></div>
+	</div>
+</div>
+
+<roundcube:include file="includes/footer.html" />

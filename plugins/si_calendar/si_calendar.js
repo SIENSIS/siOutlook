@@ -1,0 +1,359 @@
+/**
+ * si_calendar — interfície del calendari (FullCalendar) [D-030]
+ * Llicència: GPL-3.0-or-later
+ */
+(function (window, $) {
+    'use strict';
+
+    if (!window.rcmail || rcmail.env.task !== 'calendar') {
+        return;
+    }
+
+    var calendar = null,
+        cals = rcmail.env.si_calendar_calendars || [],
+        pending = {},
+        seq = 0,
+        force = false,
+        warned = false;
+
+    function L(key, vars) {
+        var t = rcmail.get_label(key, 'si_calendar');
+        $.each(vars || {}, function (k, v) {
+            t = t.replace('$' + k, v);
+        });
+        return t;
+    }
+
+    function cal_by_id(id) {
+        for (var i = 0; i < cals.length; i++) {
+            if (cals[i].id == id) {
+                return cals[i];
+            }
+        }
+        return null;
+    }
+
+    function writable() {
+        return cals.filter(function (c) { return c.can_write; });
+    }
+
+    /* ---------------------------------------------------------------
+     * Llista de calendaris
+     * ------------------------------------------------------------- */
+    function render_list() {
+        var ul = $('#si-calendar-list').empty();
+
+        $.each(cals, function (i, c) {
+            var id = 'si-cal-' + c.id,
+                li = $('<li role="option">').toggleClass('shared', c.shared).attr('aria-selected', c.visible ? 'true' : 'false'),
+                box = $('<input type="checkbox">').attr('id', id).prop('checked', c.visible).css('--si-cal-color', c.color)
+                    .on('change', function () {
+                        c.visible = this.checked;
+                        li.attr('aria-selected', c.visible ? 'true' : 'false');
+                        rcmail.http_post('calendars', { _op: 'visible', _id: c.id, _visible: c.visible ? 1 : '' });
+                        calendar && calendar.refetchEvents();
+                    }),
+                label = $('<label>').attr('for', id).append($('<span class="name">').text(c.name));
+
+            if (!c.can_write) {
+                label.append($('<span class="ro">').attr('title', L('readonly')).text(L('readonly')));
+            }
+            li.append(box, label);
+
+            if (c.manual) {
+                li.append($('<a href="#" class="remove" role="button">').attr({ title: L('remove'), 'aria-label': L('remove') })
+                    .on('click', function (e) {
+                        e.preventDefault();
+                        if (confirm(L('removeconfirm', { name: c.name }))) {
+                            rcmail.http_post('calendars', { _op: 'remove', _id: c.id }, rcmail.set_busy(true, 'loading'));
+                        }
+                    }));
+            }
+            ul.append(li);
+        });
+
+        $('.si-calendar-new').toggleClass('disabled', !writable().length);
+    }
+
+    /* ---------------------------------------------------------------
+     * Formulari d'esdeveniment
+     * ------------------------------------------------------------- */
+    function pad(n) {
+        return (n < 10 ? '0' : '') + n;
+    }
+
+    function ymd(d) {
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+
+    function hm(d) {
+        return pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function parse_local(date, time) {
+        var p = String(date).split('-'), t = String(time || '00:00').split(':');
+        return new Date(+p[0], +p[1] - 1, +p[2], +t[0] || 0, +t[1] || 0, 0, 0);
+    }
+
+    function field(label, input) {
+        var id = 'si-ev-' + (++seq);
+        input.attr('id', id);
+        return $('<div class="form-group row">').append(
+            $('<label class="col-sm-4 col-form-label">').attr('for', id).text(label),
+            $('<div class="col-sm-8">').append(input)
+        );
+    }
+
+    /**
+     * ev: { calendar, href, title, start (Date), end (Date), allDay, location, description }
+     * (sense href = nou)
+     */
+    function edit_dialog(ev) {
+        var list = writable();
+        if (!list.length) {
+            rcmail.display_message(L('errorreadonly'), 'error');
+            return;
+        }
+
+        var allday_end = ev.allDay ? new Date(ev.end.getTime() - 86400000) : ev.end,
+            title = $('<input type="text" class="form-control" required>').val(ev.title || ''),
+            sel = $('<select class="custom-select">'),
+            allday = $('<input type="checkbox" class="form-check-input">').prop('checked', !!ev.allDay),
+            sdate = $('<input type="date" class="form-control" required>').val(ymd(ev.start)),
+            stime = $('<input type="time" class="form-control">').val(hm(ev.start)),
+            edate = $('<input type="date" class="form-control" required>').val(ymd(allday_end < ev.start ? ev.start : allday_end)),
+            etime = $('<input type="time" class="form-control">').val(hm(ev.end)),
+            loc = $('<input type="text" class="form-control">').val(ev.location || ''),
+            desc = $('<textarea class="form-control" rows="4">').val(ev.description || ''),
+            sync_times = function () {
+                stime.add(etime).prop('hidden', allday.prop('checked'));
+            };
+
+        $.each(list, function (i, c) {
+            sel.append($('<option>').val(c.id).text(c.name));
+        });
+        sel.val(ev.calendar && cal_by_id(ev.calendar) && cal_by_id(ev.calendar).can_write ? ev.calendar : list[0].id);
+        allday.on('change', sync_times);
+        sync_times();
+
+        var form = $('<form class="propform si-calendar-form" onsubmit="return false">').append(
+            field(L('evtitle'), title),
+            field(L('calendar'), sel),
+            $('<div class="form-group row">').append(
+                $('<div class="col-sm-4">'),
+                $('<div class="col-sm-8"><div class="form-check"></div></div>').find('.form-check').append(
+                    allday.attr('id', 'si-ev-allday'), $('<label class="form-check-label" for="si-ev-allday">').text(L('allday'))
+                ).end()
+            ),
+            field(L('starts'), $('<div class="si-dt">').append(sdate, stime)),
+            field(L('ends'), $('<div class="si-dt">').append(edate, etime)),
+            field(L('location'), loc),
+            field(L('description'), desc)
+        );
+
+        if (ev.href) {
+            form.append($('<div class="si-calendar-delete">').append(
+                $('<a href="#" class="btn btn-danger" role="button">').text(L('delete')).on('click', function (e) {
+                    e.preventDefault();
+                    if (confirm(L('deleteconfirm'))) {
+                        rcmail.http_post('delete', { _calendar: ev.calendar, _href: ev.href }, rcmail.set_busy(true, 'loading'));
+                        dialog.dialog('close');
+                    }
+                })
+            ));
+        }
+
+        var dialog = rcmail.simple_dialog(form, ev.href ? L('editevent') : L('newevent'), function () {
+            var is_allday = allday.prop('checked'), data = {
+                _calendar: sel.val(),
+                _from_calendar: ev.href ? ev.calendar : '',
+                _href: ev.href || '',
+                _summary: title.val(),
+                _location: loc.val(),
+                _description: desc.val(),
+                _allday: is_allday ? 1 : ''
+            };
+
+            if (!sdate.val() || !edate.val()) {
+                return false;
+            }
+            if (is_allday) {
+                var e = parse_local(edate.val());
+                e.setDate(e.getDate() + 1); // fi exclusiva
+                data._start = sdate.val();
+                data._end = ymd(e);
+                if (data._end <= data._start) {
+                    rcmail.display_message(L('errorend'), 'error');
+                    return false;
+                }
+            } else {
+                data._start = Math.floor(parse_local(sdate.val(), stime.val()).getTime() / 1000);
+                data._end = Math.floor(parse_local(edate.val(), etime.val()).getTime() / 1000);
+                if (data._end < data._start) {
+                    rcmail.display_message(L('errorend'), 'error');
+                    return false;
+                }
+            }
+            rcmail.http_post('save', data, rcmail.set_busy(true, 'loading'));
+            return true;
+        }, { button: L('save'), button_class: 'mainaction save', width: 560 });
+
+        setTimeout(function () { title.trigger('focus'); }, 50);
+    }
+
+    /** Detalls (calendaris de només lectura i repeticions) */
+    function show_dialog(fc) {
+        var p = fc.extendedProps, c = cal_by_id(p.calendar) || {},
+            opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+            when = fc.allDay
+                ? fc.start.toLocaleDateString(rcmail.env.si_calendar_lang, opts)
+                : fc.start.toLocaleString(rcmail.env.si_calendar_lang, $.extend({ hour: '2-digit', minute: '2-digit' }, opts))
+                    + (fc.end ? ' – ' + fc.end.toLocaleTimeString(rcmail.env.si_calendar_lang, { hour: '2-digit', minute: '2-digit' }) : ''),
+            box = $('<div class="si-calendar-details">').append(
+                $('<p class="when">').text(when),
+                $('<p class="cal">').append($('<span class="dot">').css('background', c.color), document.createTextNode(' ' + (c.name || '')))
+            );
+
+        if (p.location) {
+            box.append($('<p class="loc">').text(p.location));
+        }
+        if (p.description) {
+            box.append($('<p class="desc">').text(p.description));
+        }
+        if (p.recurring) {
+            box.append($('<p class="note">').text(L('recurringnote')));
+        } else if (!p.can_write) {
+            box.append($('<p class="note">').text(L('readonlynote')));
+        }
+
+        rcmail.simple_dialog(box, fc.title, null, { cancel_button: 'close', width: 480 });
+    }
+
+    function open_event(fc) {
+        var p = fc.extendedProps;
+        if (!p.can_write || p.recurring) {
+            show_dialog(fc);
+            return;
+        }
+        edit_dialog({
+            calendar: p.calendar, href: p.href, title: fc.title, start: fc.start,
+            end: fc.end || new Date(fc.start.getTime() + (fc.allDay ? 86400000 : 3600000)),
+            allDay: fc.allDay, location: p.location, description: p.description
+        });
+    }
+
+    /** Arrossegar o canviar la durada */
+    function moved(info) {
+        var fc = info.event, p = fc.extendedProps, end = fc.end || new Date(fc.start.getTime() + (fc.allDay ? 86400000 : 3600000));
+        rcmail.http_post('save', {
+            _calendar: p.calendar, _href: p.href, _summary: fc.title, _location: p.location || '', _description: p.description || '',
+            _allday: fc.allDay ? 1 : '',
+            _start: fc.allDay ? ymd(fc.start) : Math.floor(fc.start.getTime() / 1000),
+            _end: fc.allDay ? ymd(end) : Math.floor(end.getTime() / 1000)
+        }, rcmail.set_busy(true, 'loading'));
+    }
+
+    /* ---------------------------------------------------------------
+     * Inici
+     * ------------------------------------------------------------- */
+    rcmail.addEventListener('plugin.si_calendar_events', function (data) {
+        var p = pending[data.req];
+        delete pending[data.req];
+        if (data.calendars) {
+            cals = data.calendars;
+            render_list();
+        }
+        if (data.errors && !warned) {
+            warned = true;
+            rcmail.display_message(L('errorsync'), 'warning');
+        }
+        p && p.success(data.events || []);
+    });
+
+    rcmail.addEventListener('plugin.si_calendar_changed', function () {
+        calendar && calendar.refetchEvents();
+    });
+
+    rcmail.addEventListener('plugin.si_calendar_calendars', function (data) {
+        cals = data.calendars || [];
+        render_list();
+        calendar && calendar.refetchEvents();
+    });
+
+    rcmail.addEventListener('init', function () {
+        render_list();
+
+        if (!rcmail.env.si_calendar_configured) {
+            $('#si-calendar-setup').prop('hidden', false);
+            $('.si-calendar-new, .si-calendar-tools').hide();
+            return;
+        }
+
+        calendar = new FullCalendar.Calendar(document.getElementById('si-calendar-view'), {
+            locale: rcmail.env.si_calendar_lang,
+            // En pantalla petita set columnes no hi caben: vista de dia
+            initialView: window.matchMedia('(max-width: 768px)').matches ? 'timeGridDay' : 'timeGridWeek',
+            firstDay: 1,
+            height: '100%',
+            nowIndicator: true,
+            scrollTime: '08:00:00',
+            dayMaxEvents: true,
+            selectable: true,
+            selectMirror: true,
+            headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' },
+            events: function (info, success, failure) {
+                var id = String(++seq);
+                pending[id] = { success: success, failure: failure };
+                rcmail.http_get('events', {
+                    _start: Math.floor(info.start.getTime() / 1000),
+                    _end: Math.floor(info.end.getTime() / 1000),
+                    _req: id,
+                    _force: force ? 1 : ''
+                }, rcmail.set_busy(true, 'loading'));
+                force = false;
+            },
+            select: function (info) {
+                calendar.unselect();
+                edit_dialog({ start: info.start, end: info.end, allDay: info.allDay });
+            },
+            eventClick: function (info) {
+                info.jsEvent.preventDefault();
+                open_event(info.event);
+            },
+            eventDrop: moved,
+            eventResize: moved
+        });
+        calendar.render();
+
+        $('.si-calendar-new').on('click', function (e) {
+            e.preventDefault();
+            var s = new Date();
+            s.setMinutes(0, 0, 0);
+            s.setHours(s.getHours() + 1);
+            edit_dialog({ start: s, end: new Date(s.getTime() + 3600000), allDay: false });
+        });
+
+        $('.si-calendar-refresh').on('click', function (e) {
+            e.preventDefault();
+            force = true;
+            rcmail.http_post('calendars', { _op: 'discover' }, rcmail.set_busy(true, 'loading'));
+        });
+
+        $('.si-calendar-addurl').on('click', function (e) {
+            e.preventDefault();
+            var input = $('<input type="url" class="form-control" placeholder="https://">');
+            rcmail.simple_dialog($('<div>').append($('<p>').text(L('addurlhint')), input), L('addurl'), function () {
+                if (!input.val()) {
+                    return false;
+                }
+                rcmail.http_post('calendars', { _op: 'add', _url: input.val() }, rcmail.set_busy(true, 'loading'));
+                return true;
+            }, { button: L('add') });
+        });
+
+        // Amb la sessió oberta, Roundcube refresca cada minut: es mira si hi ha canvis (si toca)
+        rcmail.addEventListener('responseafterrefresh', function () {
+            calendar.refetchEvents();
+        });
+    });
+})(window, window.jQuery);
