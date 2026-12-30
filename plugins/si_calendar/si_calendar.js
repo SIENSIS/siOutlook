@@ -250,45 +250,116 @@
         setTimeout(function () { title.trigger('focus'); }, 50);
     }
 
-    /** Detalls (calendaris de només lectura i repeticions) */
-    function show_dialog(fc) {
-        var p = fc.extendedProps, c = cal_by_id(p.calendar) || {},
-            opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
-            when = fc.allDay
-                ? fc.start.toLocaleDateString(rcmail.env.si_calendar_lang, opts)
-                : fc.start.toLocaleString(rcmail.env.si_calendar_lang, $.extend({ hour: '2-digit', minute: '2-digit' }, opts))
-                    + (fc.end ? ' – ' + fc.end.toLocaleTimeString(rcmail.env.si_calendar_lang, { hour: '2-digit', minute: '2-digit' }) : ''),
-            box = $('<div class="si-calendar-details">').append(
-                $('<p class="when">').text(when),
-                $('<p class="cal">').append($('<span class="dot">').css('background', c.color), document.createTextNode(' ' + (c.name || '')))
-            );
+    /**
+     * Fitxa de l'esdeveniment en clicar-hi (com al Synology / Outlook): títol, calendari, organitzador,
+     * quan, lloc i descripció, amb els botons d'editar i esborrar si es pot [D-032]
+     */
+    var popover = null,
+        popover_closed_at = 0;
 
-        if (p.location) {
-            box.append($('<p class="loc">').text(p.location));
+    function close_popover() {
+        if (popover) {
+            popover.remove();
+            popover = null;
+            $(document).off('.sicalpop');
         }
-        if (p.description) {
-            box.append($('<p class="desc">').text(p.description));
-        }
-        if (p.recurring) {
-            box.append($('<p class="note">').text(L('recurringnote')));
-        } else if (!p.can_write) {
-            box.append($('<p class="note">').text(L('readonlynote')));
-        }
-
-        rcmail.simple_dialog(box, fc.title, null, { cancel_button: 'close', width: 480 });
     }
 
-    function open_event(fc) {
-        var p = fc.extendedProps;
-        if (!p.can_write || p.recurring) {
-            show_dialog(fc);
-            return;
+    function when_text(fc) {
+        var lang = rcmail.env.si_calendar_lang,
+            day = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+            time = { hour: '2-digit', minute: '2-digit' },
+            end = fc.end;
+
+        if (fc.allDay) {
+            var last = end ? new Date(end.getTime() - 86400000) : fc.start;
+            return fc.start.toLocaleDateString(lang, day)
+                + (last > fc.start ? ' – ' + last.toLocaleDateString(lang, day) : '');
         }
-        edit_dialog({
-            calendar: p.calendar, href: p.href, title: fc.title, start: fc.start,
-            end: fc.end || new Date(fc.start.getTime() + (fc.allDay ? 86400000 : 3600000)),
-            allDay: fc.allDay, location: p.location, description: p.description
-        });
+        if (end && end.toDateString() !== fc.start.toDateString()) {
+            return fc.start.toLocaleString(lang, $.extend({}, day, time)) + ' – ' + end.toLocaleString(lang, $.extend({}, day, time));
+        }
+        return fc.start.toLocaleDateString(lang, day) + ', ' + fc.start.toLocaleTimeString(lang, time)
+            + (end ? ' – ' + end.toLocaleTimeString(lang, time) : '');
+    }
+
+    function show_popover(fc, el) {
+        close_popover();
+
+        var p = fc.extendedProps, c = cal_by_id(p.calendar) || {},
+            editable = p.can_write && !p.recurring,
+            row = function (cls, text) {
+                return $('<div class="row-item">').addClass(cls).append($('<span class="ico" aria-hidden="true">'), $('<span class="txt">').text(text));
+            },
+            body = $('<div class="si-pop-body">').append(
+                $('<div class="si-pop-title">').append($('<span class="dot">').css('background', c.color), $('<h3>').text(fc.title)),
+                $('<div class="si-pop-cal">').text(c.name || '')
+            );
+
+        if (p.organizer) {
+            body.append(row('org', p.organizer));
+        }
+        body.append(row('when', when_text(fc)));
+        if (p.location) {
+            body.append(row('loc', p.location));
+        }
+        if (p.description) {
+            body.append(row('desc', p.description));
+        }
+        if (p.recurring) {
+            body.append($('<p class="note">').text(L('recurringnote')));
+        } else if (!p.can_write) {
+            body.append($('<p class="note">').text(L('readonlynote')));
+        }
+
+        var actions = $('<div class="si-pop-actions">');
+        if (editable) {
+            actions.append(
+                $('<button type="button" class="edit">').attr({ title: L('edit'), 'aria-label': L('edit') }).on('click', function () {
+                    close_popover();
+                    edit_dialog({
+                        calendar: p.calendar, href: p.href, title: fc.title, start: fc.start,
+                        end: fc.end || new Date(fc.start.getTime() + (fc.allDay ? 86400000 : 3600000)),
+                        allDay: fc.allDay, location: p.location, description: p.description
+                    });
+                }),
+                $('<button type="button" class="delete">').attr({ title: L('delete'), 'aria-label': L('delete') }).on('click', function () {
+                    if (confirm(L('deleteconfirm'))) {
+                        close_popover();
+                        rcmail.http_post('delete', { _calendar: p.calendar, _href: p.href }, rcmail.set_busy(true, 'loading'));
+                    }
+                })
+            );
+        }
+        actions.append($('<button type="button" class="close">').attr({ title: rcmail.get_label('close'), 'aria-label': rcmail.get_label('close') })
+            .on('click', close_popover));
+
+        popover = $('<div class="si-calendar-popover" role="dialog" aria-modal="false">').attr('aria-label', fc.title)
+            .append(body, actions).appendTo(document.body);
+
+        // Al costat de l'esdeveniment, dins la finestra (en pantalla petita el CSS el posa a baix)
+        var r = el.getBoundingClientRect(), w = popover.outerWidth(), h = popover.outerHeight(),
+            vw = window.innerWidth, vh = window.innerHeight,
+            left = r.right + 8 + w <= vw - 8 ? r.right + 8 : Math.max(8, r.left - 8 - w),
+            top = Math.min(Math.max(8, r.top), vh - h - 8);
+        popover.css({ left: left, top: top });
+
+        setTimeout(function () {
+            $(document).on('mousedown.sicalpop touchstart.sicalpop', function (e) {
+                if (popover && !$(e.target).closest('.si-calendar-popover, .ui-dialog').length) {
+                    // El mateix clic no ha d'obrir també el formulari d'esdeveniment nou
+                    popover_closed_at = Date.now();
+                    close_popover();
+                }
+            }).on('keydown.sicalpop', function (e) {
+                if (e.key === 'Escape') {
+                    close_popover();
+                    el.focus && el.focus();
+                }
+            });
+        }, 0);
+        // Focus a la fitxa (no a un botó, que mostraria el marc de focus en clicar amb el ratolí)
+        popover.attr('tabindex', '-1').trigger('focus');
     }
 
     /** Arrossegar o canviar la durada */
@@ -350,6 +421,7 @@
             selectable: true,
             selectMirror: true,
             headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' },
+            datesSet: close_popover,
             events: function (info, success, failure) {
                 var id = String(++seq);
                 pending[id] = { success: success, failure: failure };
@@ -362,12 +434,16 @@
                 force = false;
             },
             select: function (info) {
+                close_popover();
                 calendar.unselect();
+                if (Date.now() - popover_closed_at < 1500) {
+                    return;
+                }
                 edit_dialog({ start: info.start, end: info.end, allDay: info.allDay });
             },
             eventClick: function (info) {
                 info.jsEvent.preventDefault();
-                open_event(info.event);
+                show_popover(info.event, info.el);
             },
             eventDrop: moved,
             eventResize: moved

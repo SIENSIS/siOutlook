@@ -150,7 +150,18 @@ class si_calendar_ical
             'summary' => (string) ($ev->SUMMARY ?? ''),
             'location' => (string) ($ev->LOCATION ?? ''),
             'description' => (string) ($ev->DESCRIPTION ?? ''),
+            'organizer' => $this->organizer($ev),
         ];
+    }
+
+    /** Organitzador: el nom (CN) o, si no n'hi ha, l'adreça */
+    private function organizer($ev)
+    {
+        if (!isset($ev->ORGANIZER)) {
+            return '';
+        }
+        $cn = isset($ev->ORGANIZER['CN']) ? trim((string) $ev->ORGANIZER['CN']) : '';
+        return $cn !== '' ? $cn : preg_replace('/^mailto:/i', '', trim((string) $ev->ORGANIZER));
     }
 
     /**

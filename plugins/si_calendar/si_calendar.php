@@ -481,7 +481,7 @@ class si_calendar extends rcube_plugin
             $d->setTimezone($tz);
             return $allday ? $d->format('Y-m-d') : $d->format('c');
         };
-        $f = ['location' => '', 'description' => ''];
+        $f = ['location' => '', 'description' => '', 'organizer' => ''];
         try {
             $f = $this->ical()->fields($row['ics']) + $f;
         } catch (\Throwable $ex) {
@@ -502,6 +502,7 @@ class si_calendar extends rcube_plugin
                 'can_write' => (bool) $cal['can_write'],
                 'location' => $f['location'],
                 'description' => $f['description'],
+                'organizer' => $f['organizer'],
             ],
         ];
     }

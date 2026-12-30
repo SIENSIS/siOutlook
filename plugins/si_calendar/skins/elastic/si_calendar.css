@@ -396,3 +396,163 @@ html.dark-mode #si-calendar-view {
 	color: var(--of-text-3, #737677);
 	font-style: italic;
 }
+
+/* --------------------------------------------------------------------------
+ * Fitxa de l'esdeveniment (en clicar-hi) [D-032]
+ * ------------------------------------------------------------------------ */
+.si-calendar-popover {
+	position: fixed;
+	z-index: 1000;
+	width: 360px;
+	max-width: calc(100vw - 16px);
+	max-height: calc(100vh - 16px);
+	overflow: auto;
+	background: var(--of-surface, #fff);
+	color: var(--of-text, #2c363a);
+	border: 1px solid var(--of-divider, #e4e4e4);
+	border-radius: var(--of-radius-l, 8px);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+	font-size: 14px;
+}
+
+html.dark-mode .si-calendar-popover {
+	background: var(--of-surface, #21292c);
+	color: var(--of-text, #c5d1d3);
+	border-color: var(--of-divider, #3b4549);
+}
+
+.si-pop-body {
+	padding: 16px 20px 12px;
+}
+
+.si-pop-title {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+}
+
+.si-pop-title .dot {
+	flex: 0 0 auto;
+	width: 12px;
+	height: 12px;
+	border-radius: 3px;
+	transform: translateY(1px);
+}
+
+.si-pop-title h3 {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 600;
+	line-height: 1.3;
+	word-break: break-word;
+}
+
+.si-pop-cal {
+	margin: 2px 0 12px 22px;
+	font-size: 12px;
+	color: var(--of-text-3, #737677);
+}
+
+.si-pop-body .row-item {
+	display: flex;
+	gap: 12px;
+	margin: 8px 0;
+	line-height: 1.4;
+}
+
+.si-pop-body .row-item .ico {
+	flex: 0 0 18px;
+	text-align: center;
+	color: var(--of-text-2, #5c5c5c);
+}
+
+.si-pop-body .row-item .ico:before {
+	font-family: 'Icons';
+	font-weight: 900;
+}
+
+.si-pop-body .row-item.org .ico:before { content: "\f007"; }
+.si-pop-body .row-item.when .ico:before { content: "\f017"; }
+.si-pop-body .row-item.loc .ico:before { content: "\f3c5"; }
+.si-pop-body .row-item.desc .ico:before { content: "\f036"; }
+
+.si-pop-body .row-item .txt {
+	min-width: 0;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.si-pop-body .row-item.when .txt:first-letter {
+	text-transform: uppercase;
+}
+
+.si-pop-body .row-item.desc .txt {
+	max-height: 9em;
+	overflow: auto;
+}
+
+.si-pop-body .note {
+	margin: 10px 0 0;
+	font-size: 12px;
+	font-style: italic;
+	color: var(--of-text-3, #737677);
+}
+
+.si-pop-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 4px;
+	padding: 6px 10px;
+	border-top: 1px solid var(--of-divider, #e4e4e4);
+}
+
+.si-pop-actions button {
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--of-radius-s, 4px);
+	background: transparent;
+	color: var(--of-text-2, #5c5c5c);
+	cursor: pointer;
+}
+
+.si-pop-actions button:before {
+	font-family: 'Icons';
+	font-weight: 900;
+	font-size: 15px;
+}
+
+.si-pop-actions button.edit:before { content: "\f303"; }
+.si-pop-actions button.delete:before { content: "\f2ed"; }
+.si-pop-actions button.close:before { content: "\f00d"; }
+
+.si-pop-actions button:hover {
+	background: var(--of-surface-hover, #f2f2f2);
+	color: var(--of-accent-text, #0f6cbd);
+}
+
+.si-pop-actions button.delete:hover {
+	color: var(--of-danger, #d13438);
+}
+
+.si-pop-actions button:focus-visible {
+	outline: 2px solid var(--of-accent, #37beff);
+	outline-offset: -2px;
+}
+
+/* Pantalla petita: a baix, d'amplada completa */
+html.layout-small .si-calendar-popover,
+html.layout-phone .si-calendar-popover {
+	left: 8px !important;
+	right: 8px;
+	top: auto !important;
+	bottom: 8px;
+	width: auto;
+	max-width: none;
+	max-height: 70vh;
+}
+
+.si-calendar-popover:focus {
+	outline: none;
+}

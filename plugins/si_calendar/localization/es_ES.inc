@@ -55,3 +55,4 @@ $labels['color'] = 'Color';
 $labels['othercolor'] = 'Otro color';
 $labels['colorhint'] = 'El color solo se guarda en el webmail; no cambia el de los otros dispositivos ni el del servidor.';
 $labels['colordefault'] = 'Volver al color por defecto';
+$labels['edit'] = 'Editar';
