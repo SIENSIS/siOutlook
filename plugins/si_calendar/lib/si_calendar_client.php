@@ -286,8 +286,12 @@ class si_calendar_client
         $principal = $this->principal();
         $cals = [];
         if ($home = $this->home($principal)) {
+            $me = rtrim($this->path($principal), '/');
             foreach ($this->calendars($home) as $c) {
-                $c['shared'] = false;
+                // Alguns servidors (p. ex. Synology) posen els calendaris que altres usuaris t'han compartit
+                // dins la teva carpeta: es reconeixen perquè el propietari (DAV:owner) és un altre
+                $owner = $c['owner'] !== '' ? rtrim($this->path($this->url($c['owner']) ?? $c['owner']), '/') : $me;
+                $c['shared'] = $owner !== $me;
                 $cals[$c['href']] = $c;
             }
         }

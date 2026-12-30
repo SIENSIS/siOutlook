@@ -136,6 +136,9 @@ class si_calendar_store
             if (isset($existing[$c['href']])) {
                 $this->db->query("UPDATE {$t} SET name = ?, color = ?, can_write = ? WHERE id = ?",
                     mb_substr($c['name'], 0, 255), $c['color'], $c['can_write'] ? 1 : 0, $existing[$c['href']]['id']);
+                if (isset($c['shared']) && !$existing[$c['href']]['manual']) {
+                    $this->db->query("UPDATE {$t} SET shared = ? WHERE id = ?", $c['shared'] ? 1 : 0, $existing[$c['href']]['id']);
+                }
             } else {
                 $this->db->query("INSERT INTO {$t} (user_id, href, name, color, can_write, shared, manual, visible)"
                     . ' VALUES (?, ?, ?, ?, ?, ?, ?, 1)',

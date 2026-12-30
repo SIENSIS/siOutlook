@@ -376,11 +376,24 @@ class si_calendar extends rcube_plugin
         $this->rc->output->send('si_calendar.calendar');
     }
 
+    /**
+     * Color del calendari. Si el servidor no n'informa (p. ex. Synology), se n'escull un de la paleta a partir
+     * de l'adreça del calendari: cada calendari té un color diferent i sempre el mateix.
+     */
+    private function color($cal)
+    {
+        if (!empty($cal['color'])) {
+            return $cal['color'];
+        }
+        $palette = ['#0f6cbd', '#c25400', '#107c10', '#8764b8', '#038387', '#c239b3', '#986f0b', '#d13438'];
+        return $palette[crc32((string) $cal['href']) % count($palette)];
+    }
+
     private function calendars_env()
     {
         $out = [];
         foreach ($this->store()->calendars($this->rc->user->ID) as $c) {
-            $out[] = ['id' => (int) $c['id'], 'name' => $c['name'], 'color' => $c['color'] ?: '#0f6cbd',
+            $out[] = ['id' => (int) $c['id'], 'name' => $c['name'], 'color' => $this->color($c),
                 'can_write' => (bool) $c['can_write'], 'shared' => (bool) $c['shared'], 'manual' => (bool) $c['manual'],
                 'visible' => (bool) $c['visible']];
         }
@@ -475,8 +488,8 @@ class si_calendar extends rcube_plugin
             'start' => $fmt($s, $allday),
             'end' => $fmt($e, $allday),
             'allDay' => (bool) $allday,
-            'backgroundColor' => $cal['color'] ?: '#0f6cbd',
-            'borderColor' => $cal['color'] ?: '#0f6cbd',
+            'backgroundColor' => $this->color($cal),
+            'borderColor' => $this->color($cal),
             'editable' => (bool) $cal['can_write'] && !$recurring,
             'extendedProps' => [
                 'calendar' => (int) $cal['id'],
