@@ -3,8 +3,7 @@
 Calendari CalDAV per a Roundcube 1.7, pensat per al tema **si_outlook_fluent** (funciona també amb l'Elastic).
 Llegeix i escriu directament al servidor CalDAV (p. ex. el Calendar d'un Synology) amb PHP, **sense cron**.
 
-> Primera versió (siOutlook 1.7.0). Provat amb Synology Calendar i amb Radicale. De moment `install.sh` no
-> l'instal·la: segueix els passos d'aquí sota.
+> Provat amb Synology Calendar i amb Radicale. L'instal·la l'`install.sh` de siOutlook (opció `--calendar`).
 
 ## Què fa
 
@@ -15,8 +14,12 @@ Llegeix i escriu directament al servidor CalDAV (p. ex. el Calendar d'un Synolog
   webmail; si no se n'ha triat cap, es fa servir el del servidor i, si no n'hi ha (Synology no publica per
   CalDAV els colors de la seva web), un de la paleta.
 - En clicar un esdeveniment s'obre una fitxa amb les dades i els botons d'editar i esborrar.
-- Crear, modificar (també arrossegant) i esborrar esdeveniments simples.
-- Els esdeveniments periòdics es mostren però no es modifiquen en aquesta versió.
+- Crear, modificar (també arrossegant) i esborrar esdeveniments.
+- **Esdeveniments periòdics:** cada dia, setmana (triant els dies), mes o any, cada N, i acabant mai, després
+  de N cops o en una data. En modificar, moure o esborrar una ocurrència es pot triar «només aquest», «aquest
+  i els següents» (parteix la sèrie) o «tota la sèrie». Les regles més complexes creades en altres dispositius
+  es mostren com a «personalitzada» i es respecten. Els periòdics amb hora es desen amb la zona horària de
+  l'usuari, perquè l'hora no canviï amb l'horari d'estiu.
 - Si un esdeveniment ha canviat en un altre dispositiu mentre l'editaves, no es trepitja: s'avisa i es
   torna a carregar.
 
@@ -29,6 +32,14 @@ comprova (com a molt cada `si_calendar_check_interval` segons) si cada calendari
 consulta directament al servidor. Les taules es creen soles (MySQL/MariaDB, PostgreSQL i SQLite).
 
 ## Instal·lació
+
+Amb l'`install.sh` de siOutlook (des de l'arrel de Roundcube):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash -s -- --calendar --calendar-url https://calendari.example.com/
+```
+
+O a mà:
 
 1. Copia la carpeta a `plugins/si_calendar` (inclou `vendor/` amb sabre/vobject i `js/fullcalendar/`).
 2. Afegeix `si_calendar` a `$config['plugins']`.

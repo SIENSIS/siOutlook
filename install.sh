@@ -32,6 +32,10 @@
 #   --send-later        Instal·la també el plugin d'enviament programat si_send_later (taula a la
 #                       base de dades, carpeta "Programats" i tasca de cron cada minut).
 #   --no-send-later     No l'instal·la ni el pregunta.
+#   --calendar          Instal·la també el plugin de calendari si_calendar (CalDAV, p. ex. Synology).
+#   --no-calendar       No l'instal·la ni el pregunta.
+#   --calendar-url URL  Servidor CalDAV per defecte (https://...) per al config.inc.php del calendari
+#                       (si no s'indica, l'script el pregunta en instal·lar-lo).
 #   --branch NOM        Branca del repositori (per defecte: main).
 #   --source CARPETA    Fa servir una còpia local del repositori en lloc de descarregar-lo.
 #   --dry-run           Mostra què faria sense canviar res.
@@ -82,6 +86,8 @@ FORCE_UPDATE=0
 WANT_UPDATE=0
 RECONFIGURE=0
 SEND_LATER=""          # "" = preguntar (o actualitzar si ja hi és), 1 = sí, 0 = no
+CALENDAR=""            # "" = preguntar (o actualitzar si ja hi és), 1 = sí, 0 = no
+CAL_URL=""             # --calendar-url
 CHILD_RESULT=""        # intern: fase sense privilegis llançada per root (fitxer on deixa la petició de cron)
 ORIG_ARGS=("$@")
 
@@ -95,6 +101,10 @@ SL_CRON="/etc/cron.d/si_send_later"
 # l'autenticació GSSAPI, que la tasca no fa servir (l'SMTP és sense autenticar).
 SL_DISABLE="exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec,mail,mb_send_mail,putenv"
 SL_LOCKDOWN=0          # 1 = la tasca de cron porta disable_functions i sendmail_path=/bin/false
+
+CAL_PLUGIN="si_calendar"
+CAL_BEGIN="// >>> si_calendar (install.sh) — no editar aquest bloc a mà"
+CAL_END="// <<< si_calendar (install.sh)"
 
 # --- utilitats ------------------------------------------------------------------
 if [ -t 1 ]; then
@@ -126,6 +136,19 @@ tty_answer() {
     read -r TTY_ANSWER < /dev/tty || TTY_ANSWER=""
 }
 
+# Resposta de text (una línia) al terminal; buida si no n'hi ha
+tty_input() {
+    TTY_ANSWER=""
+    if [ -n "${OF_TTY_FD:-}" ]; then
+        printf '%s ' "$1" >&"$OF_TTY_FD" || return 1
+        read -r TTY_ANSWER <&"$OF_TTY_FD" || TTY_ANSWER=""
+        return 0
+    fi
+    [ -r /dev/tty ] || return 1
+    printf '%s ' "$1" > /dev/tty
+    read -r TTY_ANSWER < /dev/tty || TTY_ANSWER=""
+}
+
 confirm() {
     [ "$ASSUME_YES" -eq 1 ] && return 0
     [ "$DRY_RUN" -eq 1 ] && return 0
@@ -154,6 +177,9 @@ while [ $# -gt 0 ]; do
         --reconfigure) RECONFIGURE=1 ;;
         --send-later) SEND_LATER=1 ;;
         --no-send-later) SEND_LATER=0 ;;
+        --calendar) CALENDAR=1 ;;
+        --no-calendar) CALENDAR=0 ;;
+        --calendar-url) CAL_URL="${2:?falta la URL}"; CALENDAR="${CALENDAR:-1}"; shift ;;
         -y|--yes) ASSUME_YES=1 ;;
         --_child-result) CHILD_RESULT="${2:?}"; shift ;;
         -h|--help) usage ;;
@@ -212,7 +238,7 @@ own() {
 rc_controller() {
     local p o owners="" gw=0
     for p in "$RC_ROOT" "$RC_ROOT/config" "$CONFIG" "$RC_ROOT/skins" "$RC_ROOT/skins/elastic" "$RC_ROOT/plugins" \
-        "$RC_ROOT/skins/$SKIN" "$RC_ROOT/plugins/$PLUGIN" "$RC_ROOT/plugins/$SL_PLUGIN" \
+        "$RC_ROOT/skins/$SKIN" "$RC_ROOT/plugins/$PLUGIN" "$RC_ROOT/plugins/$SL_PLUGIN" "$RC_ROOT/plugins/$CAL_PLUGIN" \
         "$RC_ROOT/skins/$LEGACY_SKIN" "$RC_ROOT/plugins/$LEGACY_PLUGIN" "$RC_ROOT/si_outlook_fluent-backups"; do
         if [ ! -e "$p" ] && [ ! -L "$p" ]; then continue; fi
         o="$(stat -c '%U' "$p" 2> /dev/null || true)"
@@ -377,12 +403,20 @@ sl_config_block() {
     printf '%s\n' "$SL_END"
 }
 
+cal_config_block() {
+    printf '%s\n' "$CAL_BEGIN"
+    printf '%s\n' "\$config['plugins'] = array_values(array_unique(array_merge((array) (\$config['plugins'] ?? []), ['$CAL_PLUGIN'])));"
+    printf '%s\n' "$CAL_END"
+}
+
 write_config() {
     # $1 = 1 per afegir el bloc, 0 per només treure'l
-    # $2 = "sl" per al bloc de si_send_later (per defecte, el del tema)
+    # $2 = "sl" per al bloc de si_send_later, "cal" per al de si_calendar (per defecte, el del tema)
     local add="$1" backup="$BACKUP_DIR/config.inc.php" tmp begin="$MARK_BEGIN" end="$MARK_END" blockfn=config_block
     if [ "${2:-}" = "sl" ]; then
         begin="$SL_BEGIN"; end="$SL_END"; blockfn=sl_config_block
+    elif [ "${2:-}" = "cal" ]; then
+        begin="$CAL_BEGIN"; end="$CAL_END"; blockfn=cal_config_block
     elif [ "${2:-}" = "legacy" ]; then
         begin="$LEGACY_BEGIN"; end="$LEGACY_END"
     fi
@@ -711,12 +745,13 @@ fi
 # --- desinstal·lació ---------------------------------------------------------------
 if [ "$UNINSTALL" -eq 1 ]; then
     info "Desinstal·lant si_outlook_fluent"
-    confirm "Es traurà la configuració afegida i s'esborraran skins/$SKIN, plugins/$PLUGIN i plugins/$SL_PLUGIN si hi és (amb còpia). Continuar?"
+    confirm "Es traurà la configuració afegida i s'esborraran skins/$SKIN, plugins/$PLUGIN i, si hi són, plugins/$SL_PLUGIN i plugins/$CAL_PLUGIN (amb còpia). Continuar?"
     write_config 0
     if grep -qF "$LEGACY_BEGIN" "$CONFIG"; then write_config 0 legacy; fi
     if grep -qF "$SL_BEGIN" "$CONFIG"; then write_config 0 sl; fi
+    if grep -qF "$CAL_BEGIN" "$CONFIG"; then write_config 0 cal; fi
     cron_request remove
-    for dir in "skins/$SKIN" "skins/$LEGACY_SKIN" "plugins/$PLUGIN" "plugins/$LEGACY_PLUGIN" "plugins/$SL_PLUGIN"; do
+    for dir in "skins/$SKIN" "skins/$LEGACY_SKIN" "plugins/$PLUGIN" "plugins/$LEGACY_PLUGIN" "plugins/$SL_PLUGIN" "plugins/$CAL_PLUGIN"; do
         if [ -d "$RC_ROOT/$dir" ] || [ -L "$RC_ROOT/$dir" ]; then
             ensure_backup_dir
             run mkdir -p "$BACKUP_DIR/$(dirname "$dir")"
@@ -727,6 +762,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
     info "Fet. Els usuaris tornen al tema per defecte de la configuració (elastic si no n'hi ha cap altre)."
     warn "Si algun usuari tenia '$SKIN' desat com a tema propi, Roundcube li mostrarà el tema per defecte."
     warn "si_send_later: la taula 'si_send_later' i la carpeta Programats dels usuaris no s'esborren."
+    warn "si_calendar: les taules si_calendar_* (memòria cau) no s'esborren; els calendaris són al servidor CalDAV."
     exit 0
 fi
 
@@ -762,6 +798,36 @@ if [ "$SEND_LATER" -eq 1 ]; then
 fi
 SL_NEW=0
 if [ "$SEND_LATER" -eq 1 ] && ! grep -qF "$SL_BEGIN" "$CONFIG"; then SL_NEW=1; fi
+
+# Calendari: si ja hi és s'actualitza; si no, es pregunta (sense terminal o amb --yes: no)
+if [ -z "$CALENDAR" ]; then
+    if [ -d "$RC_ROOT/plugins/$CAL_PLUGIN" ]; then
+        CALENDAR=1
+    elif [ "$CHECK_ONLY" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] \
+        && ask "Vols instal·lar també el calendari (si_calendar: calendaris CalDAV, p. ex. de Synology)?"; then
+        CALENDAR=1
+    else
+        CALENDAR=0
+    fi
+fi
+if [ "$CALENDAR" -eq 1 ]; then
+    [ -f "$SRC/plugins/$CAL_PLUGIN/$CAL_PLUGIN.php" ] || die "No es troba plugins/$CAL_PLUGIN a $SRC"
+    for f in "$SRC/plugins/$CAL_PLUGIN/$CAL_PLUGIN.php" "$SRC/plugins/$CAL_PLUGIN"/lib/*.php; do
+        "$PHP_BIN" -l "$f" > /dev/null 2>&1 || die "$f té errors de sintaxi PHP."
+    done
+    [ -f "$SRC/plugins/$CAL_PLUGIN/vendor/autoload.php" ] || die "Falta plugins/$CAL_PLUGIN/vendor (biblioteca sabre/vobject) a $SRC"
+fi
+CAL_NEW=0
+if [ "$CALENDAR" -eq 1 ] && ! grep -qF "$CAL_BEGIN" "$CONFIG"; then CAL_NEW=1; fi
+
+# Adreça del servidor CalDAV: només https, nom de servidor (i port) i camí sense caràcters estranys
+# (va dins d'una cadena PHP entre cometes simples)
+valid_cal_url() {
+    printf '%s' "$1" | grep -qE '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~%/-]*)?$'
+}
+if [ -n "$CAL_URL" ] && ! valid_cal_url "$CAL_URL"; then
+    die "--calendar-url: l'adreça ha de començar per https:// i tenir només el servidor (i el port) i un camí simple."
+fi
 
 # --- instal·lació nova o actualització? --------------------------------------------
 read_version() { if [ -f "$1" ]; then tr -d ' \t\r\n' < "$1"; else echo ""; fi; }
@@ -841,10 +907,10 @@ if [ "$SEND_LATER" -eq 1 ] && [ -f "$SL_CRON" ] && grep -qF "$RC_ROOT/plugins/$S
     fi
 fi
 
-if [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ] && [ "$SL_NEW" -eq 0 ] \
+if [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ] && [ "$SL_NEW" -eq 0 ] && [ "$CAL_NEW" -eq 0 ] \
     && [ "$SL_CRON_OUTDATED" -eq 1 ]; then
     info "Ja tens la versió $INSTALLED_VERSION, però la tasca de cron és d'una versió anterior: es posa al dia."
-elif [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ] && [ "$SL_NEW" -eq 0 ]; then
+elif [ "$MODE" = "update" ] && [ "$UP_TO_DATE" -eq 1 ] && [ "$FORCE_UPDATE" -eq 0 ] && [ "$SL_NEW" -eq 0 ] && [ "$CAL_NEW" -eq 0 ]; then
     ok "Ja tens la darrera versió ($INSTALLED_VERSION). Res a fer."
     printf '    (Per reinstal·lar-la igualment: --force. Per canviar la configuració: --reconfigure)\n'
     exit 0
@@ -873,6 +939,7 @@ if [ "$LEGACY" -eq 1 ]; then
     printf '    Migració:             %s → %s (tema, plugin, config/config.inc.php i preferències dels usuaris)\n' "$LEGACY_SKIN" "$SKIN"
 fi
 printf '    Enviament programat:  %s\n' "$([ "$SEND_LATER" -eq 1 ] && { [ "$SL_NEW" -eq 1 ] && echo "s'instal·la (si_send_later + cron)" || echo "s'actualitza (si_send_later)"; } || echo "no")"
+printf '    Calendari:            %s\n' "$([ "$CALENDAR" -eq 1 ] && { [ "$CAL_NEW" -eq 1 ] && echo "s'instal·la (si_calendar)" || echo "s'actualitza (si_calendar)"; } || echo "no")"
 echo
 if [ "$MODE" = "update" ]; then
     confirm "Actualitzar $SKIN a la versió $NEW_VERSION?"
@@ -1034,6 +1101,9 @@ fi
 if [ "$SEND_LATER" -eq 1 ]; then
     install_dir "plugins/$SL_PLUGIN"
 fi
+if [ "$CALENDAR" -eq 1 ]; then
+    install_dir "plugins/$CAL_PLUGIN"
+fi
 
 # Registra la versió instal·lada dins del tema (per a futures actualitzacions) i la posa als
 # @import dels CSS (?v=...) perquè els navegadors no facin servir mòduls d'una versió anterior
@@ -1139,6 +1209,52 @@ if [ "$SEND_LATER" -eq 1 ]; then
     cron_request "${SL_CRON_ACTION:-install}"
     if [ "$SL_NEW" -eq 1 ]; then
         write_config 1 sl
+    fi
+fi
+
+# --- calendari: configuració ----------------------------------------------------------------
+if [ "$CALENDAR" -eq 1 ]; then
+    CAL_CFG="$RC_ROOT/plugins/$CAL_PLUGIN/config.inc.php"
+    if [ -f "$CAL_CFG" ]; then
+        [ -z "$CAL_URL" ] || warn "--calendar-url: plugins/$CAL_PLUGIN/config.inc.php ja existeix i es conserva (canvia-hi si_calendar_default_url a mà)."
+    else
+        # Instal·lació nova: es demana el servidor CalDAV per defecte [D-033]
+        if [ -z "$CAL_URL" ] && [ "$ASSUME_YES" -eq 0 ] && [ "$DRY_RUN" -eq 0 ]; then
+            while tty_input "Adreça del servidor CalDAV per defecte (https://..., n'hi ha prou amb el nom; deixa-ho buit per posar-la més tard):"; do
+                if [ -z "$TTY_ANSWER" ] || valid_cal_url "$TTY_ANSWER"; then
+                    CAL_URL="$TTY_ANSWER"
+                    break
+                fi
+                warn "Ha de començar per https:// i tenir només el servidor (i el port) i un camí simple."
+            done
+        fi
+        if [ "$DRY_RUN" -eq 1 ]; then
+            printf '    [dry-run] crea %s (servidor: %s)\n' "plugins/$CAL_PLUGIN/config.inc.php" "${CAL_URL:-sense}"
+        else
+            {
+                printf '<?php\n\n// Opcions locals de si_calendar (vegeu config.inc.php.dist)\n$config = [];\n\n'
+                printf '// Servidor CalDAV per defecte (els usuaris el poden canviar només a servidors permesos:\n'
+                printf '// aquest i els de si_calendar_allowed_hosts)\n'
+                printf "\$config['si_calendar_default_url'] = '%s';\n" "$CAL_URL"
+            } > "$CAL_CFG"
+            own "$OWNER" "$CAL_CFG" || true
+            if ! "$PHP_BIN" -l "$CAL_CFG" > /dev/null 2>&1; then
+                printf '<?php\n\n$config = [];\n' > "$CAL_CFG"
+                warn "No s'ha pogut escriure l'adreça a plugins/$CAL_PLUGIN/config.inc.php: posa-la a mà."
+            fi
+        fi
+        if [ -n "$CAL_URL" ]; then
+            ok "Creat plugins/$CAL_PLUGIN/config.inc.php (servidor CalDAV: $CAL_URL)"
+        else
+            ok "Creat plugins/$CAL_PLUGIN/config.inc.php"
+            warn "Sense servidor CalDAV per defecte: posa'l a \$config['si_calendar_default_url'] de plugins/$CAL_PLUGIN/config.inc.php."
+        fi
+    fi
+    if ! "$PHP_BIN" -r 'exit(extension_loaded("curl") && extension_loaded("dom") && extension_loaded("mbstring") ? 0 : 1);' 2> /dev/null; then
+        warn "si_calendar necessita les extensions de PHP curl, dom i mbstring (al PHP de la línia d'ordres en falta alguna; comprova el del servidor web)."
+    fi
+    if [ "$CAL_NEW" -eq 1 ]; then
+        write_config 1 cal
     fi
 fi
 

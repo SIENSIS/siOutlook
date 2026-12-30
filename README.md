@@ -9,7 +9,7 @@ Tema **`si_outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a
 
 Opcionalment, el plugin **`si_send_later`** afegeix l'**enviament programat** (botó *Envia més tard*, carpeta *Programats*): vegeu el seu [README](plugins/si_send_later/README.md).
 
-També opcional, el plugin **`si_calendar`** afegeix un **calendari CalDAV** (p. ex. el de Synology) amb vistes de mes, setmana i dia: de moment s'instal·la a mà, vegeu el seu [README](plugins/si_calendar/README.md).
+També opcional, el plugin **`si_calendar`** afegeix un **calendari CalDAV** (p. ex. el de Synology) amb vistes de mes, setmana i dia i esdeveniments periòdics: vegeu el seu [README](plugins/si_calendar/README.md).
 
 La versió final és sempre a la branca **`main`**. Versió actual: vegeu el fitxer [`VERSION`](VERSION); canvis de cada versió a [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -33,8 +33,9 @@ Primer cop? Mira què faria sense canviar res:
 curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh | sudo bash -s -- --dry-run
 ```
 
-L'script pregunta si vols instal·lar també l'**enviament programat** (`si_send_later`). Per respondre-ho
-d'entrada: `--send-later` o `--no-send-later`.
+L'script pregunta si vols instal·lar també l'**enviament programat** (`si_send_later`) i el **calendari**
+(`si_calendar`). Per respondre-ho d'entrada: `--send-later` / `--no-send-later` i `--calendar` / `--no-calendar`.
+En instal·lar el calendari demana l'adreça del servidor CalDAV per defecte (o `--calendar-url`).
 
 ### Opcions
 
@@ -43,6 +44,8 @@ d'entrada: `--send-later` o `--no-send-later`.
 | `--dry-run` | Mostra què faria sense canviar res. |
 | `--yes` | No demana confirmació. Si l'enviament programat encara no hi és i no hi poses `--send-later`, no s'instal·la (si ja hi és, s'actualitza). |
 | `--send-later` / `--no-send-later` | Instal·la (o no) l'enviament programat amb la seva taula i la tasca de cron. |
+| `--calendar` / `--no-calendar` | Instal·la (o no) el calendari CalDAV. Amb `--yes`, si encara no hi és i no hi poses `--calendar`, no s'instal·la. |
+| `--calendar-url URL` | Servidor CalDAV per defecte del calendari (`https://...`; n'hi ha prou amb el nom). Implica `--calendar`. Sense aquesta opció, l'script el pregunta (amb `--yes`, queda buit i ho avisa). |
 | `--force-skin` | Imposa el tema a tots els usuaris (afegeix `skin` a `dont_override`). |
 | `--no-default-skin` | Instal·la però no canvia el tema per defecte. |
 | `--uninstall` | Desfà la instal·lació i torna a `elastic`. |
@@ -73,6 +76,10 @@ curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh |
    respon, configura l'enviament per SMTP i la tasca s'executa sense FFI ni poder llançar programes del sistema
    ni enviar amb `mail()`; si no, fa servir `sendmail` (la tasca només porta `-d ffi.enable=0`) i ho avisa
    (vegeu el [README del plugin](plugins/si_send_later/README.md#com-senvia)).
+8. Amb el calendari: copia `plugins/si_calendar` (inclou les biblioteques que necessita), crea
+   `config.inc.php` amb el servidor CalDAV per defecte que li indiquis i l'activa en un bloc propi de
+   `config/config.inc.php`. Les taules de la memòria cau les crea el plugin sol el primer cop. Avisa si al PHP
+   hi falten les extensions `curl`, `dom` o `mbstring`.
 
 ### Qui fa cada cosa (seguretat)
 
@@ -107,7 +114,10 @@ L'script compara la versió instal·lada (`skins/si_outlook_fluent/VERSION`) amb
 Si n'hi ha una de nova, substitueix el tema i els plugins i **conserva la configuració**:
 
 - `config/config.inc.php` no es toca (es manté l'opció triada en instal·lar, p. ex. `--force-skin`).
-- Es conserven `plugins/si_outlook_fluent_prefs/config.inc.php` i `plugins/si_send_later/config.inc.php`.
+- Es conserven `plugins/si_outlook_fluent_prefs/config.inc.php`, `plugins/si_send_later/config.inc.php` i
+  `plugins/si_calendar/config.inc.php`.
+- Si el calendari ja hi és, s'actualitza. Per afegir-lo a una instal·lació que ja tens al dia:
+  `--calendar` (o `--calendar-url URL`).
 - Si l'enviament programat ja hi és, s'actualitza. La tasca de cron es torna a escriure segons el transport
   configurat: sempre amb `-d ffi.enable=0` i, amb `smtp`, amb el bloqueig de programes del sistema i de
   `mail()`. Una tasca d'una versió anterior es passa a la nova sense treure mai cap protecció; si l'script no
@@ -208,8 +218,9 @@ cp /var/www/roundcube/plugins/si_outlook_fluent_prefs/config.inc.php.dist /var/w
 ```
 
 A `config/config.inc.php`: afegeix `'si_outlook_fluent_prefs'` **al final** de `$config['plugins']` i posa
-`$config['skin'] = 'si_outlook_fluent';`. L'enviament programat té les seves passes al
-[README del plugin](plugins/si_send_later/README.md#installació).
+`$config['skin'] = 'si_outlook_fluent';`. L'enviament programat i el calendari tenen les seves passes al
+seu README ([si_send_later](plugins/si_send_later/README.md#installació),
+[si_calendar](plugins/si_calendar/README.md#installació)).
 
 ## Desinstal·lar
 
@@ -218,10 +229,10 @@ curl -fsSL https://raw.githubusercontent.com/siensis/siOutlook/main/install.sh |
 ```
 
 Treu els blocs de `config/config.inc.php`, mou el tema i els plugins a `si_outlook_fluent-backups/<data>/` i
-esborra `/etc/cron.d/si_send_later`. La taula `si_send_later` i la carpeta *Programats* dels usuaris no
-s'esborren.
+esborra `/etc/cron.d/si_send_later`. La taula `si_send_later`, la carpeta *Programats* dels usuaris i les
+taules `si_calendar_*` (memòria cau del calendari; els esdeveniments són al servidor CalDAV) no s'esborren.
 
-Manualment: `$config['skin'] = 'elastic';` i treu `'si_outlook_fluent_prefs'` (i `'si_send_later'`) de
+Manualment: `$config['skin'] = 'elastic';` i treu `'si_outlook_fluent_prefs'` (i `'si_send_later'`, `'si_calendar'`) de
 `$config['plugins']`.
 
 ## Estructura del repositori

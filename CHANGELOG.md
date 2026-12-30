@@ -11,7 +11,17 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 ## Sense publicar
 
-_(cap canvi)_
+### Afegit
+- **si_calendar, esdeveniments periòdics:** el formulari té «Repetició» (cada dia / setmana triant els dies /
+  mes / any, cada N, i acabar mai, després de N cops o en una data). En modificar, moure o esborrar una
+  ocurrència, es pregunta «només aquest», «aquest i els següents» o «tota la sèrie». Les regles d'altres
+  dispositius que el formulari no sap representar es mostren com a «personalitzada» i es conserven. Els
+  periòdics amb hora es desen amb la zona horària de l'usuari (amb la seva definició VTIMEZONE), perquè l'hora
+  es mantingui quan canvia l'horari d'estiu. La fitxa de l'esdeveniment mostra la repetició.
+- **install.sh instal·la el calendari:** opcions `--calendar`, `--no-calendar` i `--calendar-url URL`; si no
+  s'indica, pregunta si es vol instal·lar i l'adreça del servidor CalDAV per defecte, que escriu a
+  `plugins/si_calendar/config.inc.php` (només `https://`). En actualitzar, el conserva. `--uninstall` també el
+  treu (les taules de la memòria cau es queden).
 
 ## 1.7.0 — 2026-12-30
 
