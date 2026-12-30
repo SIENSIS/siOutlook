@@ -11,6 +11,13 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 ## Sense publicar
 
+_(cap canvi)_
+
+## 1.8.0 — 2026-12-30
+
+Segona part del calendari **si_calendar**: esdeveniments periòdics i instal·lació amb `install.sh`. Qui no
+fa servir el calendari no nota cap canvi.
+
 ### Afegit
 - **si_calendar, esdeveniments periòdics:** el formulari té «Repetició» (cada dia / setmana triant els dies /
   mes / any, cada N, i acabar mai, després de N cops o en una data). En modificar, moure o esborrar una
