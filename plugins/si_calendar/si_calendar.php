@@ -457,9 +457,11 @@ class si_calendar extends rcube_plugin
 
             foreach ($rows as $row) {
                 try {
-                    foreach ($ical->occurrences($row['ics'], $from, $to) as [$s, $e, $allday, $rid, $title]) {
+                    $repeat = $ical->recurrence($row['ics']);
+                    $row['repeat'] = $repeat;
+                    foreach ($ical->occurrences($row['ics'], $from, $to) as [$s, $e, $allday, $rid, $title, $loc, $desc]) {
                         $recurring = $rid !== null;
-                        $events[] = $this->event_json($cal, $row, $s, $e, $allday, $recurring, $rid, $title);
+                        $events[] = $this->event_json($cal, $row, $s, $e, $allday, $recurring, $rid, $title, $loc, $desc);
                     }
                 } catch (\Throwable $ex) {
                     // esdeveniment que no es pot llegir: s'omet
@@ -473,7 +475,7 @@ class si_calendar extends rcube_plugin
         $this->rc->output->send();
     }
 
-    private function event_json($cal, $row, $s, $e, $allday, $recurring, $rid, $title)
+    private function event_json($cal, $row, $s, $e, $allday, $recurring, $rid, $title, $loc = '', $desc = '')
     {
         $tz = new DateTimeZone($this->tz());
         $fmt = static function ($ts, $allday) use ($tz) {
@@ -494,14 +496,16 @@ class si_calendar extends rcube_plugin
             'allDay' => (bool) $allday,
             'backgroundColor' => $this->color($cal),
             'borderColor' => $this->color($cal),
-            'editable' => (bool) $cal['can_write'] && !$recurring,
+            'editable' => (bool) $cal['can_write'],
             'extendedProps' => [
                 'calendar' => (int) $cal['id'],
                 'href' => $row['href'],
                 'recurring' => $recurring,
+                'rid' => $rid,
+                'repeat' => $row['repeat'] ?? null,
                 'can_write' => (bool) $cal['can_write'],
-                'location' => $f['location'],
-                'description' => $f['description'],
+                'location' => $recurring ? $loc : $f['location'],
+                'description' => $recurring ? $desc : $f['description'],
                 'organizer' => $f['organizer'],
             ],
         ];
@@ -526,6 +530,12 @@ class si_calendar extends rcube_plugin
                 : (int) rcube_utils::get_input_string('_end', rcube_utils::INPUT_POST),
         ];
 
+        $scope = (string) rcube_utils::get_input_string('_scope', rcube_utils::INPUT_POST);
+        $scope = in_array($scope, ['this', 'future', 'all'], true) ? $scope : 'all';
+        $rid = rcube_utils::get_input_string('_rid', rcube_utils::INPUT_POST);
+        $rid = $rid !== '' && $rid !== null ? (int) $rid : null;
+        $f['repeat'] = $this->repeat_input();
+
         $cal = $this->store()->calendar($this->rc->user->ID, $cal_id);
         if (!$cal || !$cal['can_write']) {
             $this->fail('errorreadonly');
@@ -545,32 +555,47 @@ class si_calendar extends rcube_plugin
                 if (!$old) {
                     $this->fail('errornotfound');
                 }
-                if ($old['recurring']) {
-                    $this->fail('errorrecurring');
+                if ($old_cal['id'] != $cal['id'] && !$old_cal['can_write']) {
+                    $this->fail('errorreadonly');
                 }
             }
 
-            $ics = $ical->build($f, $old ? $old['ics'] : null);
+            $recurring = $old && $old['recurring'];
+            $scope = $recurring ? $scope : 'all';
+            if (!$recurring && $f['repeat'] === 'custom') {
+                $f['repeat'] = 'none';
+            }
 
-            if ($old && $old_cal['id'] == $cal['id']) {
-                $target = $href;
-                $etag = $client->put($target, $ics, $old['etag']);
-            } else {
-                // Nou, o canvi de calendari: es crea al calendari nou i després s'esborra de l'antic
-                if ($old && !$old_cal['can_write']) {
-                    $this->fail('errorreadonly');
+            if (!$old) {
+                // Nou
+                $r = $ical->build($f);
+                $this->put_new($client, $cal, $r['ics']);
+            } elseif ($old_cal['id'] == $cal['id']) {
+                // Mateix calendari
+                $r = $ical->build($f, $old['ics'], $scope, $rid);
+                $this->put_existing($client, $cal, $href, $r['ics'], $old['etag']);
+                if ($r['split']) {
+                    $this->put_new($client, $cal, $r['split']);
                 }
-                $target = rtrim($cal['href'], '/') . '/' . si_calendar_ical::uuid() . '.ics';
-                $etag = $client->put($target, $ics, null);
-                if ($old) {
+            } elseif ($scope === 'this') {
+                // Una ocurrència a un altre calendari: hi passa com a esdeveniment sol i es treu de la sèrie
+                $f['repeat'] = 'none';
+                $r = $ical->build($f);
+                $this->put_new($client, $cal, $r['ics']);
+                $this->put_existing($client, $old_cal, $href, $ical->delete_occurrence($old['ics'], 'this', $rid), $old['etag']);
+            } else {
+                $r = $ical->build($f, $old['ics'], $scope, $rid);
+                if ($r['split']) {
+                    // Aquest i els següents a un altre calendari: la sèrie nova hi va i la vella s'acaba abans
+                    $this->put_new($client, $cal, $r['split']);
+                    $this->put_existing($client, $old_cal, $href, $r['ics'], $old['etag']);
+                } else {
+                    // Tot l'esdeveniment a un altre calendari: es crea al nou i després s'esborra de l'antic
+                    $this->put_new($client, $cal, $r['ics']);
                     $client->delete($href, $old['etag']);
                     $this->store()->delete_event($old_cal['id'], $href);
                 }
             }
-            if ($etag === null || $etag === '') {
-                [$etag, $ics] = $client->get($target);
-            }
-            $this->store()->save_event($cal['id'], $target, $etag, $ical->info($ics), $ics);
         } catch (si_calendar_exception $e) {
             $this->conflict_or_fail($e, $cal);
         }
@@ -578,6 +603,52 @@ class si_calendar extends rcube_plugin
         $this->rc->output->show_message($this->gettext('saved'), 'confirmation');
         $this->rc->output->command('plugin.si_calendar_changed', ['calendar' => $cal['id']]);
         $this->rc->output->send();
+    }
+
+    /**
+     * Repetició del formulari: model (array), 'none' (no es repeteix) o 'custom' (es manté la que hi ha,
+     * p. ex. una regla d'un altre dispositiu o una edició des de la fitxa sense tocar la repetició)
+     */
+    private function repeat_input()
+    {
+        $raw = (string) rcube_utils::get_input_string('_repeat', rcube_utils::INPUT_POST);
+        if ($raw === '' || $raw === 'custom') {
+            return 'custom';
+        }
+        if ($raw === 'none') {
+            return 'none';
+        }
+        $m = json_decode($raw, true);
+        if (!is_array($m) || !in_array($m['freq'] ?? '', ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'], true)) {
+            return 'custom';
+        }
+        return [
+            'freq' => $m['freq'],
+            'interval' => max(1, min(999, (int) ($m['interval'] ?? 1))),
+            'byday' => array_values(array_intersect(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'], (array) ($m['byday'] ?? []))),
+            'end' => in_array($m['end'] ?? '', ['never', 'count', 'until'], true) ? $m['end'] : 'never',
+            'count' => max(1, min(9999, (int) ($m['count'] ?? 1))),
+            'until' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($m['until'] ?? '')) ? $m['until'] : '',
+        ];
+    }
+
+    private function put_new($client, $cal, $ics)
+    {
+        $target = rtrim($cal['href'], '/') . '/' . si_calendar_ical::uuid() . '.ics';
+        $this->store_put($client, $cal, $target, $ics, $client->put($target, $ics, null));
+    }
+
+    private function put_existing($client, $cal, $href, $ics, $etag)
+    {
+        $this->store_put($client, $cal, $href, $ics, $client->put($href, $ics, $etag));
+    }
+
+    private function store_put($client, $cal, $href, $ics, $etag)
+    {
+        if ($etag === null || $etag === '') {
+            [$etag, $ics] = $client->get($href);
+        }
+        $this->store()->save_event($cal['id'], $href, $etag, $this->ical()->info($ics), $ics);
     }
 
     /** Esborrar (AJAX) */
@@ -593,12 +664,20 @@ class si_calendar extends rcube_plugin
         if (!$ev) {
             $this->fail('errornotfound');
         }
-        if ($ev['recurring']) {
-            $this->fail('errorrecurring');
-        }
+        $scope = (string) rcube_utils::get_input_string('_scope', rcube_utils::INPUT_POST);
+        $rid = rcube_utils::get_input_string('_rid', rcube_utils::INPUT_POST);
         try {
-            $this->client()->delete($href, $ev['etag']);
-            $this->store()->delete_event($cal['id'], $href);
+            $client = $this->client();
+            $ics = null;
+            if ($ev['recurring'] && in_array($scope, ['this', 'future'], true) && $rid !== '' && $rid !== null) {
+                $ics = $this->ical()->delete_occurrence($ev['ics'], $scope, (int) $rid);
+            }
+            if ($ics === null) {
+                $client->delete($href, $ev['etag']);
+                $this->store()->delete_event($cal['id'], $href);
+            } else {
+                $this->put_existing($client, $cal, $href, $ics, $ev['etag']);
+            }
         } catch (si_calendar_exception $e) {
             $this->conflict_or_fail($e, $cal);
         }

@@ -153,6 +153,171 @@
         );
     }
 
+    /* ---------------------------------------------------------------
+     * Repeticions [D-033]
+     * ------------------------------------------------------------- */
+    var DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+
+    function day_name(i, style) {
+        // 1 de gener del 2024 va ser dilluns
+        return new Date(2024, 0, 1 + i).toLocaleDateString(rcmail.env.si_calendar_lang, { weekday: style || 'short' });
+    }
+
+    function repeat_summary(m) {
+        if (!m) {
+            return '';
+        }
+        if (m.custom) {
+            return L('customrepeat');
+        }
+        var t = m.interval > 1 ? L('everyn', { n: m.interval, unit: L('unit_' + m.freq) }) : L(m.freq.toLowerCase());
+        if (m.freq === 'WEEKLY' && m.byday && m.byday.length) {
+            t += ': ' + m.byday.map(function (d) { return day_name(DAYS.indexOf(d)); }).join(', ');
+        }
+        if (m.end === 'count') {
+            t += ' · ' + L('ntimes', { n: m.count });
+        } else if (m.end === 'until' && m.until) {
+            t += ' · ' + L('untildate', { date: parse_local(m.until).toLocaleDateString(rcmail.env.si_calendar_lang) });
+        }
+        return t;
+    }
+
+    /** Pregunta l'abast en un esdeveniment periòdic: cb('this' | 'future' | 'all'); cancel opcional */
+    function ask_scope(kind, cb, cancel) {
+        var done = false,
+            btn = function (scope, cls) {
+                return {
+                    text: L('scope_' + scope),
+                    'class': cls,
+                    click: function () {
+                        done = true;
+                        $(this).dialog('close');
+                        cb(scope);
+                    }
+                };
+            };
+
+        rcmail.show_popup_dialog($('<p>').text(L('scopequestion_' + kind)), L('scopetitle_' + kind), [
+            btn('this', 'mainaction'), btn('future', ''), btn('all', ''),
+            { text: rcmail.get_label('cancel'), 'class': 'cancel', click: function () { $(this).dialog('close'); } }
+        ], {
+            width: 520,
+            close: function () {
+                if (!done && cancel) {
+                    cancel();
+                }
+            }
+        });
+    }
+
+    /** Controls de repetició del formulari. Retorna { el, value() } */
+    function repeat_controls(m, start) {
+        var custom = m && m.custom,
+            freq = $('<select class="custom-select si-rep-freq">'),
+            interval = $('<input type="number" min="1" max="999" class="form-control si-rep-interval">').val(m && m.interval || 1),
+            unit = $('<span class="si-rep-unit">'),
+            days = $('<div class="si-rep-days" role="group">').attr('aria-label', L('ondays')),
+            end = $('<select class="custom-select si-rep-end">'),
+            count = $('<input type="number" min="1" max="9999" class="form-control si-rep-count">').val(m && m.count || 10),
+            times = $('<span>').text(L('times')),
+            until = $('<input type="date" class="form-control si-rep-until">'),
+            more = $('<div class="si-rep-more">'),
+            sel_days = m && m.byday && m.byday.length ? m.byday.slice() : [DAYS[(start.getDay() + 6) % 7]],
+            days_touched = !!(m && m.byday && m.byday.length);
+
+        freq.append($('<option value="none">').text(L('norepeat')));
+        $.each(['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'], function (i, f) {
+            freq.append($('<option>').val(f).text(L(f.toLowerCase())));
+        });
+        if (custom) {
+            freq.append($('<option value="custom">').text(L('customrepeat')));
+        }
+        freq.val(custom ? 'custom' : (m ? m.freq : 'none'));
+
+        $.each(DAYS, function (i, d) {
+            days.append($('<button type="button" class="si-rep-day">').text(day_name(i, 'narrow'))
+                .attr({ 'aria-pressed': sel_days.indexOf(d) >= 0 ? 'true' : 'false', title: day_name(i, 'long'), 'data-day': d })
+                .on('click', function () {
+                    var on = $(this).attr('aria-pressed') !== 'true';
+                    if (!on && days.find('[aria-pressed=true]').length < 2) {
+                        return; // com a mínim un dia
+                    }
+                    $(this).attr('aria-pressed', on ? 'true' : 'false');
+                    days_touched = true;
+                }));
+        });
+
+        end.append($('<option value="never">').text(L('endnever')), $('<option value="count">').text(L('endcount')),
+            $('<option value="until">').text(L('enduntil')));
+        end.val(m && m.end || 'never');
+        var u = new Date(start.getTime());
+        u.setMonth(u.getMonth() + 3);
+        until.val(m && m.until || ymd(u));
+
+        more.append(
+            $('<div class="si-rep-line">').append($('<span>').text(L('every')), interval, unit),
+            $('<div class="si-rep-line si-rep-days-line">').append(days),
+            $('<div class="si-rep-line">').append($('<span>').text(L('repeatends')), end, count, times, until)
+        );
+
+        var refresh = function () {
+            var f = freq.val();
+            more.prop('hidden', f === 'none' || f === 'custom');
+            unit.text(f !== 'none' && f !== 'custom' ? L('unit_' + f) : '');
+            more.find('.si-rep-days-line').prop('hidden', f !== 'WEEKLY');
+            count.add(times).prop('hidden', end.val() !== 'count');
+            until.prop('hidden', end.val() !== 'until');
+        };
+        freq.add(end).on('change', refresh);
+        refresh();
+
+        var el = $('<div class="si-rep">').append(freq, more);
+        // Si no es toca la repetició d'un esdeveniment periòdic, es manté la que té (el servidor ajusta
+        // el nombre de cops que queden en partir la sèrie)
+        var dirty = false;
+        el.on('change input click', 'select, input, button', function () { dirty = true; });
+        if (custom) {
+            el.append($('<p class="hint si-rep-note">').text(L('customrepeatnote')));
+        }
+
+        return {
+            el: el,
+            // Si l'usuari no ha triat els dies, el de la setmana segueix la data d'inici
+            set_start: function (d) {
+                if (!days_touched && d) {
+                    var day = DAYS[(d.getDay() + 6) % 7];
+                    days.find('.si-rep-day').each(function () {
+                        $(this).attr('aria-pressed', $(this).data('day') === day ? 'true' : 'false');
+                    });
+                }
+            },
+            value: function () {
+                var f = freq.val();
+                if (m && !dirty) {
+                    return 'custom';
+                }
+                if (f === 'none' || f === 'custom') {
+                    return f;
+                }
+                var v = { freq: f, interval: Math.max(1, parseInt(interval.val(), 10) || 1), end: end.val() };
+                if (f === 'WEEKLY') {
+                    v.byday = days.find('[aria-pressed=true]').map(function () { return $(this).data('day'); }).get();
+                }
+                if (v.end === 'count') {
+                    v.count = Math.max(1, parseInt(count.val(), 10) || 1);
+                } else if (v.end === 'until') {
+                    v.until = until.val();
+                }
+                return JSON.stringify(v);
+            }
+        };
+    }
+
+    function delete_event(p, scope) {
+        rcmail.http_post('delete', { _calendar: p.calendar, _href: p.href, _scope: scope || 'all', _rid: p.rid === null || p.rid === undefined ? '' : p.rid },
+            rcmail.set_busy(true, 'loading'));
+    }
+
     /**
      * ev: { calendar, href, title, start (Date), end (Date), allDay, location, description }
      * (sense href = nou)
@@ -174,6 +339,8 @@
             etime = $('<input type="time" class="form-control">').val(hm(ev.end)),
             loc = $('<input type="text" class="form-control">').val(ev.location || ''),
             desc = $('<textarea class="form-control" rows="4">').val(ev.description || ''),
+            // Una sola ocurrència no té repetició pròpia
+            rep = ev.scope === 'this' ? null : repeat_controls(ev.repeat || null, ev.start),
             sync_times = function () {
                 stime.add(etime).prop('hidden', allday.prop('checked'));
             };
@@ -184,6 +351,9 @@
         sel.val(ev.calendar && cal_by_id(ev.calendar) && cal_by_id(ev.calendar).can_write ? ev.calendar : list[0].id);
         allday.on('change', sync_times);
         sync_times();
+        sdate.on('change', function () {
+            rep && this.value && rep.set_start(parse_local(this.value));
+        });
 
         var form = $('<form class="propform si-calendar-form" onsubmit="return false">').append(
             field(L('evtitle'), title),
@@ -196,6 +366,7 @@
             ),
             field(L('starts'), $('<div class="si-dt">').append(sdate, stime)),
             field(L('ends'), $('<div class="si-dt">').append(edate, etime)),
+            rep ? field(L('repeat'), rep.el) : null,
             field(L('location'), loc),
             field(L('description'), desc)
         );
@@ -204,15 +375,20 @@
             form.append($('<div class="si-calendar-delete">').append(
                 $('<a href="#" class="btn btn-danger" role="button">').text(L('delete')).on('click', function (e) {
                     e.preventDefault();
-                    if (confirm(L('deleteconfirm'))) {
-                        rcmail.http_post('delete', { _calendar: ev.calendar, _href: ev.href }, rcmail.set_busy(true, 'loading'));
+                    if (ev.recurring) {
+                        ask_scope('delete', function (scope) {
+                            delete_event({ calendar: ev.calendar, href: ev.href, rid: ev.rid }, scope);
+                            dialog.dialog('close');
+                        });
+                    } else if (confirm(L('deleteconfirm'))) {
+                        delete_event({ calendar: ev.calendar, href: ev.href, rid: null }, 'all');
                         dialog.dialog('close');
                     }
                 })
             ));
         }
 
-        var dialog = rcmail.simple_dialog(form, ev.href ? L('editevent') : L('newevent'), function () {
+        var dialog = rcmail.simple_dialog(form, ev.href ? (ev.scope === 'this' ? L('editoccurrence') : ev.recurring ? L('editseries') : L('editevent')) : L('newevent'), function () {
             var is_allday = allday.prop('checked'), data = {
                 _calendar: sel.val(),
                 _from_calendar: ev.href ? ev.calendar : '',
@@ -220,7 +396,10 @@
                 _summary: title.val(),
                 _location: loc.val(),
                 _description: desc.val(),
-                _allday: is_allday ? 1 : ''
+                _allday: is_allday ? 1 : '',
+                _repeat: rep ? rep.value() : 'custom',
+                _scope: ev.scope || 'all',
+                _rid: ev.rid === null || ev.rid === undefined ? '' : ev.rid
             };
 
             if (!sdate.val() || !edate.val()) {
@@ -287,7 +466,7 @@
         close_popover();
 
         var p = fc.extendedProps, c = cal_by_id(p.calendar) || {},
-            editable = p.can_write && !p.recurring,
+            editable = p.can_write,
             row = function (cls, text) {
                 return $('<div class="row-item">').addClass(cls).append($('<span class="ico" aria-hidden="true">'), $('<span class="txt">').text(text));
             },
@@ -300,15 +479,16 @@
             body.append(row('org', p.organizer));
         }
         body.append(row('when', when_text(fc)));
+        if (p.repeat) {
+            body.append(row('rep', repeat_summary(p.repeat)));
+        }
         if (p.location) {
             body.append(row('loc', p.location));
         }
         if (p.description) {
             body.append(row('desc', p.description));
         }
-        if (p.recurring) {
-            body.append($('<p class="note">').text(L('recurringnote')));
-        } else if (!p.can_write) {
+        if (!p.can_write) {
             body.append($('<p class="note">').text(L('readonlynote')));
         }
 
@@ -317,16 +497,27 @@
             actions.append(
                 $('<button type="button" class="edit">').attr({ title: L('edit'), 'aria-label': L('edit') }).on('click', function () {
                     close_popover();
-                    edit_dialog({
-                        calendar: p.calendar, href: p.href, title: fc.title, start: fc.start,
-                        end: fc.end || new Date(fc.start.getTime() + (fc.allDay ? 86400000 : 3600000)),
-                        allDay: fc.allDay, location: p.location, description: p.description
-                    });
+                    var open = function (scope) {
+                        edit_dialog({
+                            calendar: p.calendar, href: p.href, title: fc.title, start: fc.start,
+                            end: fc.end || new Date(fc.start.getTime() + (fc.allDay ? 86400000 : 3600000)),
+                            allDay: fc.allDay, location: p.location, description: p.description,
+                            recurring: p.recurring, rid: p.rid, repeat: p.repeat, scope: scope
+                        });
+                    };
+                    if (p.recurring) {
+                        ask_scope('edit', open);
+                    } else {
+                        open('all');
+                    }
                 }),
                 $('<button type="button" class="delete">').attr({ title: L('delete'), 'aria-label': L('delete') }).on('click', function () {
-                    if (confirm(L('deleteconfirm'))) {
+                    if (p.recurring) {
                         close_popover();
-                        rcmail.http_post('delete', { _calendar: p.calendar, _href: p.href }, rcmail.set_busy(true, 'loading'));
+                        ask_scope('delete', function (scope) { delete_event(p, scope); });
+                    } else if (confirm(L('deleteconfirm'))) {
+                        close_popover();
+                        delete_event(p, 'all');
                     }
                 })
             );
@@ -364,13 +555,22 @@
 
     /** Arrossegar o canviar la durada */
     function moved(info) {
-        var fc = info.event, p = fc.extendedProps, end = fc.end || new Date(fc.start.getTime() + (fc.allDay ? 86400000 : 3600000));
-        rcmail.http_post('save', {
-            _calendar: p.calendar, _href: p.href, _summary: fc.title, _location: p.location || '', _description: p.description || '',
-            _allday: fc.allDay ? 1 : '',
-            _start: fc.allDay ? ymd(fc.start) : Math.floor(fc.start.getTime() / 1000),
-            _end: fc.allDay ? ymd(end) : Math.floor(end.getTime() / 1000)
-        }, rcmail.set_busy(true, 'loading'));
+        var fc = info.event, p = fc.extendedProps, end = fc.end || new Date(fc.start.getTime() + (fc.allDay ? 86400000 : 3600000)),
+            send = function (scope) {
+                rcmail.http_post('save', {
+                    _calendar: p.calendar, _href: p.href, _summary: fc.title, _location: p.location || '', _description: p.description || '',
+                    _allday: fc.allDay ? 1 : '',
+                    _start: fc.allDay ? ymd(fc.start) : Math.floor(fc.start.getTime() / 1000),
+                    _end: fc.allDay ? ymd(end) : Math.floor(end.getTime() / 1000),
+                    _repeat: 'custom', _scope: scope, _rid: p.rid === null || p.rid === undefined ? '' : p.rid
+                }, rcmail.set_busy(true, 'loading'));
+            };
+
+        if (p.recurring) {
+            ask_scope('move', send, function () { info.revert(); });
+        } else {
+            send('all');
+        }
     }
 
     /* ---------------------------------------------------------------

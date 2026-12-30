@@ -556,3 +556,76 @@ html.layout-phone .si-calendar-popover {
 .si-calendar-popover:focus {
 	outline: none;
 }
+
+/* --------------------------------------------------------------------------
+ * Repetició (formulari) i fitxa [D-033]
+ * ------------------------------------------------------------------------ */
+.si-pop-body .row-item.rep .ico:before { content: "\f01e"; }
+
+.si-rep-more {
+	margin-top: 8px;
+}
+
+.si-rep-more[hidden],
+.si-rep-line[hidden],
+.si-rep [hidden] {
+	display: none !important;
+}
+
+.si-rep-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.si-rep-line .si-rep-interval,
+.si-rep-line .si-rep-count {
+	width: 80px;
+}
+
+.si-rep-line .si-rep-end {
+	width: auto;
+	flex: 0 1 auto;
+}
+
+.si-rep-line .si-rep-until {
+	width: auto;
+	flex: 0 1 170px;
+}
+
+.si-rep-days {
+	display: flex;
+	gap: 6px;
+}
+
+.si-rep-day {
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 1px solid var(--of-border-strong, #d4d4d4);
+	border-radius: 50%;
+	background: transparent;
+	color: var(--of-text, #2c363a);
+	font-size: 13px;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.si-rep-day[aria-pressed="true"] {
+	background: var(--of-accent, #37beff);
+	border-color: var(--of-accent, #37beff);
+	color: var(--of-on-accent, #fff);
+}
+
+.si-rep-day:focus-visible {
+	outline: 2px solid var(--of-accent, #37beff);
+	outline-offset: 2px;
+}
+
+.si-rep-note {
+	margin: 6px 0 0;
+	font-size: 12px;
+	color: var(--of-text-3, #737677);
+}
