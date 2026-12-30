@@ -13,6 +13,34 @@ L'script `install.sh` compara `VERSION` amb la versió instal·lada per decidir 
 
 _(cap canvi)_
 
+## 1.7.0 — 2026-12-30
+
+Plugin nou **si_calendar**: calendari CalDAV dins del webmail (primera versió). No canvia res de qui no
+l'activi: no l'instal·la `install.sh` (de moment s'instal·la a mà, vegeu el
+[README del plugin](plugins/si_calendar/README.md)).
+
+### Afegit
+- **Secció Calendari** a la barra lateral, amb vistes de mes, setmana, dia i agenda (al mòbil s'obre en vista
+  de dia), amb els colors del tema en mode clar i fosc.
+- **Servidor CalDAV propi de cada usuari** (Configuració > Calendari): adreça, usuari i contrasenya, que no han
+  de ser els del correu. La contrasenya es desa xifrada i en desar es comprova la connexió. Només servidors
+  https permesos per l'administrador (`si_calendar_default_url`, `si_calendar_allowed_hosts`); n'hi ha prou
+  amb el nom del servidor, la resta es descobreix sola (`/.well-known/caldav`).
+- **Calendaris propis i compartits**, amb indicació dels de només lectura; es poden mostrar i amagar, i afegir
+  per adreça si el servidor no els llista. Cada usuari pot triar el **color** de cada calendari (només es desa
+  al webmail); si no, s'agafa el del servidor o un de la paleta.
+- **Esdeveniments:** en clicar-ne un s'obre una fitxa amb les dades i els botons d'editar i esborrar. Crear,
+  modificar (també arrossegant o estirant) i esborrar esdeveniments simples. Si s'ha canviat en un altre
+  dispositiu mentre l'editaves, no es trepitja: s'avisa i es torna a carregar. Els esdeveniments periòdics es
+  veuen però no es modifiquen en aquesta versió.
+- **Sense cron:** memòria cau a la base de dades amb una finestra de mesos (per defecte 3 enrere i 12 endavant,
+  configurable per l'administrador i per cada usuari). Només es torna a baixar un calendari quan ha canviat al
+  servidor; fora de la finestra es consulta directament. Taules creades soles (MySQL/MariaDB, PostgreSQL,
+  SQLite).
+- Provat amb Synology Calendar (calendari propi, compartit d'escriptura i compartit de només lectura) i amb
+  Radicale, a Roundcube 1.7.7 amb SQLite i MariaDB.
+- Inclou sabre/vobject 4.6.1 (BSD-3-Clause) i FullCalendar 6.1.15 (MIT).
+
 ## 1.6.8 — 2026-12-28
 
 Millores de manteniment. No canvien l'aspecte ni la configuració de ningú.

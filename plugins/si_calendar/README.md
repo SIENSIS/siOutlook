@@ -3,13 +3,18 @@
 Calendari CalDAV per a Roundcube 1.7, pensat per al tema **si_outlook_fluent** (funciona també amb l'Elastic).
 Llegeix i escriu directament al servidor CalDAV (p. ex. el Calendar d'un Synology) amb PHP, **sense cron**.
 
-> Estat: en desenvolupament (v1). Provat amb Radicale; pendent de provar amb Synology Calendar.
+> Primera versió (siOutlook 1.7.0). Provat amb Synology Calendar i amb Radicale. De moment `install.sh` no
+> l'instal·la: segueix els passos d'aquí sota.
 
 ## Què fa
 
 - Secció **Calendari** a la barra lateral, amb vistes de mes, setmana, dia i agenda.
-- Calendaris propis i compartits de l'usuari, cadascun amb el seu color; es poden mostrar i amagar.
-  Si el servidor no llista un calendari compartit, l'usuari el pot afegir amb la seva adreça.
+- Calendaris propis i compartits de l'usuari; es poden mostrar i amagar. Si el servidor no llista un
+  calendari compartit, l'usuari el pot afegir amb la seva adreça.
+- Cada usuari tria el color de cada calendari (botó de color de la llista). Aquest color només es desa al
+  webmail; si no se n'ha triat cap, es fa servir el del servidor i, si no n'hi ha (Synology no publica per
+  CalDAV els colors de la seva web), un de la paleta.
+- En clicar un esdeveniment s'obre una fitxa amb les dades i els botons d'editar i esborrar.
 - Crear, modificar (també arrossegant) i esborrar esdeveniments simples.
 - Els esdeveniments periòdics es mostren però no es modifiquen en aquesta versió.
 - Si un esdeveniment ha canviat en un altre dispositiu mentre l'editaves, no es trepitja: s'avisa i es

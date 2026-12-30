@@ -9,6 +9,8 @@ Tema **`si_outlook_fluent`** (aparença Microsoft Outlook Web / Fluent UI) per a
 
 Opcionalment, el plugin **`si_send_later`** afegeix l'**enviament programat** (botó *Envia més tard*, carpeta *Programats*): vegeu el seu [README](plugins/si_send_later/README.md).
 
+També opcional, el plugin **`si_calendar`** afegeix un **calendari CalDAV** (p. ex. el de Synology) amb vistes de mes, setmana i dia: de moment s'instal·la a mà, vegeu el seu [README](plugins/si_calendar/README.md).
+
 La versió final és sempre a la branca **`main`**. Versió actual: vegeu el fitxer [`VERSION`](VERSION); canvis de cada versió a [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
