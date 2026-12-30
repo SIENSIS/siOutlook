@@ -38,6 +38,7 @@ class si_calendar_store
             . " href VARCHAR(512) NOT NULL DEFAULT '',"
             . " name VARCHAR(255) NOT NULL DEFAULT '',"
             . " color VARCHAR(16) NOT NULL DEFAULT '',"
+            . " user_color VARCHAR(16) NOT NULL DEFAULT '',"
             . " ctag VARCHAR(255) NOT NULL DEFAULT '',"
             . ' can_write INTEGER NOT NULL DEFAULT 0,'
             . ' shared INTEGER NOT NULL DEFAULT 0,'
@@ -84,7 +85,12 @@ class si_calendar_store
                 $ok = false;
         }
 
-        self::$schema_ok = $ok && !$this->db->is_error();
+        // Columna afegida durant el desenvolupament (taules creades abans): s'afegeix si no hi és
+        if ($ok && !$this->db->query("SELECT user_color FROM {$cals} WHERE 1 = 0")) {
+            $ok = (bool) $this->db->query("ALTER TABLE {$cals} ADD COLUMN user_color VARCHAR(16) NOT NULL DEFAULT ''");
+        }
+
+        self::$schema_ok = (bool) $ok;
 
         return self::$schema_ok;
     }
@@ -176,6 +182,13 @@ class si_calendar_store
     {
         $this->db->query("UPDATE {$this->t('si_calendar_calendars')} SET visible = ? WHERE user_id = ? AND id = ?",
             $visible ? 1 : 0, (int) $user_id, (int) $id);
+    }
+
+    /** Color triat per l'usuari (només a Roundcube); '' torna al del servidor */
+    public function set_user_color($user_id, $id, $color)
+    {
+        $this->db->query("UPDATE {$this->t('si_calendar_calendars')} SET user_color = ? WHERE user_id = ? AND id = ?",
+            (string) $color, (int) $user_id, (int) $id);
     }
 
     public function mark_synced($id, $ctag, $from, $to)

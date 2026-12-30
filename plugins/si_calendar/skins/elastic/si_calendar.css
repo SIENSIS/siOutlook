@@ -123,6 +123,87 @@ ul.si-calendar-list li a.remove:before {
 	font-weight: 900;
 }
 
+ul.si-calendar-list li a.color {
+	flex: 0 0 auto;
+	display: inline-block;
+	width: auto !important;
+	padding: 0 4px;
+	color: var(--of-text-3, #737677);
+	text-decoration: none;
+	opacity: 0;
+}
+
+ul.si-calendar-list li:hover a.color,
+ul.si-calendar-list li a.color:focus-visible,
+html.touch ul.si-calendar-list li a.color {
+	opacity: 1;
+}
+
+ul.si-calendar-list li a.color:before {
+	content: "\f53f";
+	font-family: 'Icons';
+	font-weight: 900;
+}
+
+ul.si-calendar-list li a.color:hover {
+	color: var(--of-accent-text, #0f6cbd);
+}
+
+/* Diàleg de color */
+.si-color-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 40px);
+	gap: 10px;
+	justify-content: center;
+	margin: 4px 0 16px;
+}
+
+.si-color-grid button {
+	width: 40px;
+	height: 40px;
+	border: 0;
+	border-radius: 50%;
+	cursor: pointer;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+}
+
+.si-color-grid button[aria-checked="true"] {
+	box-shadow: 0 0 0 2px var(--of-surface, #fff), 0 0 0 4px var(--of-text, #2c363a);
+}
+
+.si-color-grid button:focus-visible {
+	outline: 2px solid var(--of-accent, #37beff);
+	outline-offset: 3px;
+}
+
+.si-color-other {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	cursor: pointer;
+}
+
+.si-color-other input[type="color"] {
+	width: 40px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--of-border-strong, #d4d4d4);
+	border-radius: var(--of-radius-s, 4px);
+	background: none;
+	cursor: pointer;
+}
+
+.si-color-dialog .hint {
+	margin: 12px 0 0;
+	font-size: 12px;
+	color: var(--of-text-3, #737677);
+}
+
+.si-color-reset {
+	display: inline-block;
+	margin-top: 10px;
+}
+
 .si-calendar-tools {
 	display: flex;
 	flex-direction: column;

@@ -60,6 +60,12 @@
             }
             li.append(box, label);
 
+            li.append($('<a href="#" class="color" role="button">').attr({ title: L('color'), 'aria-label': L('color') + ': ' + c.name })
+                .on('click', function (e) {
+                    e.preventDefault();
+                    color_dialog(c);
+                }));
+
             if (c.manual) {
                 li.append($('<a href="#" class="remove" role="button">').attr({ title: L('remove'), 'aria-label': L('remove') })
                     .on('click', function (e) {
@@ -73,6 +79,49 @@
         });
 
         $('.si-calendar-new').toggleClass('disabled', !writable().length);
+    }
+
+    /** Color del calendari (només es desa al webmail) [D-031] */
+    var PALETTE = ['#0f6cbd', '#4f6bed', '#8764b8', '#c239b3', '#d13438', '#c25400', '#986f0b', '#107c10', '#038387', '#5c5c5c'];
+
+    function color_dialog(c) {
+        var chosen = null,
+            custom = $('<input type="color" class="si-color-custom">').val(c.color),
+            grid = $('<div class="si-color-grid" role="radiogroup">').attr('aria-label', L('color')),
+            pick = function (col) {
+                chosen = col;
+                grid.find('button').each(function () {
+                    $(this).attr('aria-checked', $(this).data('color') === col ? 'true' : 'false');
+                });
+            };
+
+        $.each(PALETTE, function (i, col) {
+            grid.append($('<button type="button" role="radio">').data('color', col).css('background', col).attr('aria-label', col)
+                .on('click', function () { pick(col); custom.val(col); }));
+        });
+        custom.on('input change', function () { pick(this.value.toLowerCase()); });
+        pick(String(c.color).toLowerCase());
+
+        var body = $('<div class="si-color-dialog">').append(
+            grid,
+            $('<label class="si-color-other">').append(custom, $('<span>').text(L('othercolor'))),
+            $('<p class="hint">').text(L('colorhint'))
+        );
+
+        if (c.custom_color) {
+            body.append($('<a href="#" role="button" class="si-color-reset">').text(L('colordefault')).on('click', function (e) {
+                e.preventDefault();
+                rcmail.http_post('calendars', { _op: 'color', _id: c.id, _color: '' }, rcmail.set_busy(true, 'loading'));
+                dialog.dialog('close');
+            }));
+        }
+
+        var dialog = rcmail.simple_dialog(body, L('color') + ': ' + c.name, function () {
+            if (chosen) {
+                rcmail.http_post('calendars', { _op: 'color', _id: c.id, _color: chosen }, rcmail.set_busy(true, 'loading'));
+            }
+            return true;
+        }, { button: L('save'), button_class: 'mainaction save', width: 380 });
     }
 
     /* ---------------------------------------------------------------

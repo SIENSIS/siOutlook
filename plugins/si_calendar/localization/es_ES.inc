@@ -51,3 +51,7 @@ $labels['errorconflict'] = 'El evento se ha modificado en otro dispositivo. Se h
 $labels['erroraddurl'] = 'No se ha encontrado ningún calendario en esta dirección.';
 $labels['errorend'] = 'El final debe ser posterior al inicio.';
 $labels['errorsync'] = 'No se han podido actualizar algunos calendarios: se muestra la última copia.';
+$labels['color'] = 'Color';
+$labels['othercolor'] = 'Otro color';
+$labels['colorhint'] = 'El color solo se guarda en el webmail; no cambia el de los otros dispositivos ni el del servidor.';
+$labels['colordefault'] = 'Volver al color por defecto';

@@ -377,11 +377,15 @@ class si_calendar extends rcube_plugin
     }
 
     /**
-     * Color del calendari. Si el servidor no n'informa (p. ex. Synology), se n'escull un de la paleta a partir
-     * de l'adreça del calendari: cada calendari té un color diferent i sempre el mateix.
+     * Color del calendari [D-031]: el que hagi triat l'usuari (només es desa a Roundcube); si no, el del
+     * servidor; si el servidor no n'informa (p. ex. Synology), un de la paleta a partir de l'adreça del
+     * calendari: cada calendari té un color diferent i sempre el mateix.
      */
     private function color($cal)
     {
+        if (!empty($cal['user_color'])) {
+            return $cal['user_color'];
+        }
         if (!empty($cal['color'])) {
             return $cal['color'];
         }
@@ -395,7 +399,7 @@ class si_calendar extends rcube_plugin
         foreach ($this->store()->calendars($this->rc->user->ID) as $c) {
             $out[] = ['id' => (int) $c['id'], 'name' => $c['name'], 'color' => $this->color($c),
                 'can_write' => (bool) $c['can_write'], 'shared' => (bool) $c['shared'], 'manual' => (bool) $c['manual'],
-                'visible' => (bool) $c['visible']];
+                'visible' => (bool) $c['visible'], 'custom_color' => !empty($c['user_color'])];
         }
         return $out;
     }
@@ -612,6 +616,11 @@ class si_calendar extends rcube_plugin
         try {
             if ($op == 'visible') {
                 $this->store()->set_visible($this->rc->user->ID, $id, !empty($_POST['_visible']));
+            } elseif ($op == 'color') {
+                $color = strtolower(trim((string) rcube_utils::get_input_string('_color', rcube_utils::INPUT_POST)));
+                if ($color === '' || preg_match('/^#[0-9a-f]{6}$/', $color)) {
+                    $this->store()->set_user_color($this->rc->user->ID, $id, $color);
+                }
             } elseif ($op == 'remove') {
                 $cal = $this->store()->calendar($this->rc->user->ID, $id);
                 if ($cal && $cal['manual']) {

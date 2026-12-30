@@ -51,3 +51,7 @@ $labels['errorconflict'] = 'L\'esdeveniment s\'ha modificat en un altre disposit
 $labels['erroraddurl'] = 'No s\'ha trobat cap calendari en aquesta adreça.';
 $labels['errorend'] = 'La fi ha de ser posterior a l\'inici.';
 $labels['errorsync'] = 'No s\'han pogut actualitzar alguns calendaris: es mostra la darrera còpia.';
+$labels['color'] = 'Color';
+$labels['othercolor'] = 'Un altre color';
+$labels['colorhint'] = 'El color només es desa al webmail; no canvia el dels altres dispositius ni el del servidor.';
+$labels['colordefault'] = 'Torna al color per defecte';
